@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "FILE PURPOSE: controlled diagnostic probe - can a Section B puzzle be completed at all, and what does completion cost in dollars and wall-clock?",
+    "Ceilings are deliberately held at the values of the first probe run ($12, 90 minutes, 60 turns) so that reruns form a controlled A/B: only the prompt version and max_facts_per_turn change between them. Baseline (LPB-Prompt/6, cap 12): sol-default stalled at 9.8% progress on $1.03 with 0.8 facts per turn; sol-high reached 30.5% at the time ceiling on $3.36 in 92 minutes with 1.4 facts per turn and a 3.8% wrong-move rate.",
+    "Two Sol arms only, one sample each, text modality - the arms of the original probe. This is a diagnostic, not a campaign condition; configs/completion-condition.json is the ratified campaign run."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-high",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "parameters": {"reasoning": {"effort": "high"}},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 1,
+    "concurrency": 2,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 20,
+      "max_stalled_turns": 3,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 12.0,
+      "max_elapsed_seconds_per_case": 5400
+    }
+  }
+}

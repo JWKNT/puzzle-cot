@@ -324,3 +324,34 @@ and case depth is computable from data already collected, and the probe's
 single wrong fact arrived via a nine-link declared search, suggesting deep
 search as the error locus. This is an analysis addition, not a protocol
 change, and requires no version bump.
+
+## 2026-08-02 — LPB-Prompt/7: exhaustion framing for stepwise batching; cap raised to 20
+
+Batching was already permitted and correctly implemented - facts in one
+response are scored independently, wrong ones are rejected before touching
+the working state, and the completion probe shows both multi-fact turns and
+a rejected wrong fact mid-run - but the capacity went unused: sol-high
+averaged 1.4 facts per turn against a cap of 12. Since most of a turn's
+output tokens are spent re-scanning the grid to find a single deduction,
+under-batching is the direct cause of the wall-clock ceiling that bounds
+the completion condition.
+
+Prompt/7 rewrites the stepwise opening toward exhaustion: assert *every*
+fact forced right now, sweep the whole grid before answering, with the
+economic reason stated, and an explicit guard that a wrong assertion is
+recorded as an error so volume is not bought with guessing. The
+Prompt/6 line encouraging one- or two-fact responses is removed, while
+the anti-abstention guard it existed to provide is kept ("if genuinely
+only one fact is provable, assert that one; a short response is always
+better than STUCK"). `max_facts_per_turn` raised from 12 to 20 in the
+harness default and all campaign configs.
+
+Deliberately unchanged: the within-response independence rule. Allowing
+declared intra-response chains (facts citing earlier facts of the same
+response as premises) remains the untaken Option B, to be revisited only
+if Prompt/7 fails to raise facts per turn materially - in which case the
+structural inability to observe endgames would count as a defect under
+the freeze policy rather than an improvement. Measurement for the next
+run: mean facts per accepted turn, wrong-move rate, and wall-clock per
+case against the completion-probe baseline (1.4 facts/turn, 3.8% wrong,
+92 minutes for 25 facts).

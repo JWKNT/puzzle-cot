@@ -39,7 +39,7 @@
     "section_b_mode": "stepwise",
     "stepwise": {
       "max_turns": 60,
-      "max_facts_per_turn": 12,
+      "max_facts_per_turn": 20,
       "max_stalled_turns": 3,
       "stop_on_error": false,
       "max_cost_usd_per_case": 8.0,

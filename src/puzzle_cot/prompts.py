@@ -54,7 +54,7 @@ Return LPB-Diagnosis/1:
 # reproducible single-turn call rather than opaque conversation history.
 # ---------------------------------------------------------------------------
 
-STEPWISE_TASK = """Assert atomic facts that are logically forced right now, up to {max_facts} facts, beyond the facts already established. Batch when several facts are available, but a response with a single fact - or two - is normal and always preferable to STUCK. The independence rule applies only within this one response: every fact in it must follow from the state visible at the start of this turn, without using another fact from the same response as a premise. Across turns, chains are expected and are the point: each accepted fact becomes an established premise you can build on next turn, so a deduction that needs a just-banked fact belongs in your next response, not in STUCK. Any fact consistent with the puzzle's unique solution is acceptable; there is usually more than one valid next move. Routine deductions should be justifiable in one sentence. STUCK is a strong claim: it asserts that the current state admits no provable fact at all, and a single provable fact anywhere on the grid refutes it. Search for that fact before claiming STUCK.
+STEPWISE_TASK = """Assert every atomic fact that is logically forced right now, up to {max_facts} facts, beyond the facts already established. Sweep the whole grid before answering: reporting one fact when six are provable wastes the scan you just performed, and a puzzle is completed by accumulating many deductions. Assert only what is forced - a wrong assertion is recorded as an error - but do not stop at the first fact you find. If genuinely only one fact is provable, assert that one; a short response is always better than STUCK. The independence rule applies only within this one response: every fact in it must follow from the state visible at the start of this turn, without using another fact from the same response as a premise. Across turns, chains are expected and are the point: each accepted fact becomes an established premise you can build on next turn, so a deduction that needs a just-banked fact belongs in your next response, not in STUCK. Any fact consistent with the puzzle's unique solution is acceptable; there is usually more than one valid next move. Routine deductions should be justifiable in one sentence. STUCK is a strong claim: it asserts that the current state admits no provable fact at all, and a single provable fact anywhere on the grid refutes it. Search for that fact before claiming STUCK.
 
 For each fact, declare your method honestly. method "direct": list only premises already visible in the current state (established fact strings and/or rule IDs) and state the direct reason in one to three sentences. method "case_analysis": any depth of hypothetical search is permitted - state the assumption you tested, how many inference links you chased inside the case (case_depth), and the contradiction or forced consequence, and always use the shallowest search that settles the fact; if a direct argument exists, prefer it and use method direct. Never disguise search as a direct reason: an honestly declared deep case analysis is fully acceptable, while a direct claim whose stated reason does not entail the fact is the worst outcome.
 
@@ -62,7 +62,7 @@ Return LPB-Move/3:
 {"format":"LPB-Move/3","status":"MOVES|STUCK","facts":[{"target":"R1C1","relation":"=|SHADED|UNSHADED|ON|OFF|IN|OUT","value":null,"method":"direct","premises":["R1","R2C1 UNSHADED"],"justification":"stated reason"},{"target":"R1C2","relation":"SHADED","value":null,"method":"case_analysis","assumption":"R1C2 UNSHADED","case_depth":3,"premises":["R1","R3"],"justification":"assuming R1C2 unshaded forces ... which contradicts ..."}]}"""
 
 
-def task_for_section(section: str, *, stepwise: bool = False, max_facts: int = 12) -> str:
+def task_for_section(section: str, *, stepwise: bool = False, max_facts: int = 20) -> str:
     if section == "B" and stepwise:
         # Plain replacement leaves the literal JSON braces in the output
         # contract untouched; str.format would treat them as placeholders.
@@ -75,7 +75,7 @@ def build_prompt(
     *,
     stepwise: bool = False,
     state: dict[str, Any] | None = None,
-    max_facts: int = 12,
+    max_facts: int = 20,
 ) -> str:
     """Compose the model-visible text stimulus.
 

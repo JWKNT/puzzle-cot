@@ -107,7 +107,7 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
     rate_limit_retries = run.setdefault("rate_limit_retries", 4)
     if not isinstance(rate_limit_retries, int) or rate_limit_retries < 0:
         raise ValidationError("run.rate_limit_retries must be a non-negative integer")
-    run.setdefault("prompt_version", "LPB-Prompt/6")
+    run.setdefault("prompt_version", "LPB-Prompt/7")
     mode = run.setdefault("section_b_mode", "single_shot")
     if mode not in {"single_shot", "stepwise"}:
         raise ValidationError("run.section_b_mode must be single_shot or stepwise")
@@ -117,7 +117,7 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
     max_turns = stepwise.setdefault("max_turns", 20)
     if not isinstance(max_turns, int) or max_turns < 1:
         raise ValidationError("run.stepwise.max_turns must be a positive integer")
-    max_facts = stepwise.setdefault("max_facts_per_turn", 12)
+    max_facts = stepwise.setdefault("max_facts_per_turn", 20)
     if not isinstance(max_facts, int) or max_facts < 1:
         raise ValidationError("run.stepwise.max_facts_per_turn must be a positive integer")
     max_stalled = stepwise.setdefault("max_stalled_turns", 2)

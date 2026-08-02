@@ -886,7 +886,7 @@ class QualityOfLifeTests(unittest.TestCase):
         state = {"display": {"ascii_grid": "2 . .\n. . .\n. . 1"}}
         grid = build_grid(state, {"R1C2": "SHADED", "R2C1": "UNSHADED"})
         self.assertEqual(grid.split("\n")[0], "2 # .")
-        self.assertEqual(grid.split("\\n")[1], "o . .")
+        self.assertEqual(grid.split("\n")[1], "o . .")
         self.assertEqual(grid.split("\n")[2], ". . 1")
 
     def test_cost_table_flags_missing_pricing(self) -> None:
@@ -1052,3 +1052,31 @@ class GridGlyphTests(unittest.TestCase):
         without = _grid_block(state, {"R2C2": "SHADED"}, Painter(False), legend=False)
         self.assertEqual(len(without), 2)
         self.assertNotIn(GRID_LEGEND, "\n".join(without))
+
+
+class BatchingPromptTests(unittest.TestCase):
+    """Prompt/7 asks for exhaustive sweeps while keeping the anti-abstention
+    guard and the guess guard, and the fact cap defaults to 20 everywhere."""
+
+    def test_stepwise_task_requests_exhaustion_with_guards(self) -> None:
+        from puzzle_cot.prompts import task_for_section
+
+        task = task_for_section("B", stepwise=True, max_facts=20)
+        self.assertIn("every atomic fact", task)
+        self.assertIn("up to 20 facts", task)
+        self.assertIn("recorded as an error", task)
+        self.assertIn("better than STUCK", task)
+        # The Prompt/6 line that suppressed batching must be gone.
+        self.assertNotIn("is normal and always preferable", task)
+
+    def test_fact_cap_default_is_twenty(self) -> None:
+        from puzzle_cot.runner import validate_run_config
+
+        config = validate_run_config(
+            {
+                "models": [{"id": "m", "provider": "fixture", "responses": "x"}],
+                "run": {"section_b_mode": "stepwise"},
+            }
+        )
+        self.assertEqual(config["run"]["stepwise"]["max_facts_per_turn"], 20)
+        self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/7")
