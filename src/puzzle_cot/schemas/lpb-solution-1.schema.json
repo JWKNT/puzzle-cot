@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-solution-1.schema.json",
+  "$comment": "FILE PURPOSE: harness-defined structured answer for Section B full solves. It distinguishes solved, partial, and unsolved outcomes and serializes the claimed assignment as atomic facts so generic and genre-specific verifiers share a boundary. The WPC spec did not spell out this envelope; changes therefore require prompt, parser, examples, verifier, and version review together.",
+  "title": "LPB-Solution/1",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Solution/1"},
+    "status": {"enum": ["SOLVED", "PARTIAL", "UNSOLVED"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["target", "relation", "value"],
+        "properties": {"target": {"type": "string"}, "relation": {"type": "string"}, "value": {}}
+      }
+    }
+  }
+}

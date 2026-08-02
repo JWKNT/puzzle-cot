@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "FILE PURPOSE: stepwise pilot configuration, revision 4 - the budget-disciplined Move/2 protocol.",
+    "Text modality only: pilot image-stepwise carried a 22-25% wrong-move tax at roughly double the cost, so image is demoted to a single-shot axis and optional exploratory subsample (decision log 2026-08-02). Batched facts (max 12/turn), stalled-turn stop after 2 no-progress turns, and hard per-case ceilings on turns, elapsed time, and USD bound the worst case; ceilings are censoring, not stuck-claims.",
+    "Two arms: Sol default and Sol high effort, both at 3 samples - the Prompt/6 abstention question needs real n on the high arm, and the budget ceilings keep worst case bounded. Pricing as of 2026-08-01. Prompt caching relies on the LPB-Prompt/5 render placing ESTABLISHED FACTS last."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-high",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "samples": 3,
+      "parameters": {"reasoning": {"effort": "high"}},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 3,
+    "concurrency": 3,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 15,
+      "max_facts_per_turn": 12,
+      "max_stalled_turns": 2,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 1.0,
+      "max_elapsed_seconds_per_case": 900
+    }
+  }
+}

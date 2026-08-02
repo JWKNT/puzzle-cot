@@ -1,0 +1,31 @@
+# FILE PURPOSE
+#
+# This workflow proves that the source distribution installs with image support
+# and that the complete offline contract passes on every supported Python line.
+# It delegates behavior to `make ci` so GitHub and local contributors exercise
+# the same commands. The version matrix catches accidental use of interpreter-
+# specific behavior in canonical serialization, concurrency, or file handling.
+#
+# CI intentionally has no provider credentials and must not make model calls.
+# Fixture replay is the reproducible stand-in for network execution. Pin action
+# major versions deliberately and review any permission or publishing expansion.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e '.[image]'
+      - run: make ci

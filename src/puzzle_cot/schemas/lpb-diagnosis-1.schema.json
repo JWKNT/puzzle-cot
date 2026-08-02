@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-diagnosis-1.schema.json",
+  "$comment": "FILE PURPOSE: Section C adversarial-validity response contract. The mutually exclusive label follows contradictory-state precedence, while the certificate carries rule/fact references, witnesses, and a concise reason. Schema validity is not certificate truth: scoring performs label and class-structure checks, then queues semantic certificate review before primary diagnosis accuracy is final.",
+  "title": "LPB-Diagnosis/1",
+  "type": "object",
+  "required": ["format", "label", "certificate"],
+  "properties": {
+    "format": {"const": "LPB-Diagnosis/1"},
+    "label": {"enum": ["SOLVABLE", "MULTIPLE", "NONE", "CONTRADICTORY"]},
+    "certificate": {
+      "type": "object", "required": ["rule_refs", "fact_refs", "witnesses", "summary"],
+      "properties": {
+        "rule_refs": {"type": "array"}, "fact_refs": {"type": "array"},
+        "witnesses": {"type": "array"}, "summary": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

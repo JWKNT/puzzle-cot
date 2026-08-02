@@ -1,0 +1,285 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\decision}[1]{\par\medskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{DECISION} \quad #1}}\medskip}
+\newcommand{\gate}[1]{\par\medskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{COMPLETION GATE} \quad #1}}\medskip}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\setlist{nosep, leftmargin=1.4em}
+
+\title{\textbf{WPC Deductive Reasoning Benchmark}\\[2pt]
+\large Specification v1.0 (frozen)\\[4pt]
+\normalsize\textit{Verifiable, human-legible deduction on World Puzzle Championship--style logic puzzles}}
+\author{KNT}
+\date{August 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{
+\textbf{CORE CLAIM}\quad The benchmark measures whether a model can produce \emph{verifiable deductive justification}: conclusions entailed by a stated puzzle state and ruleset, at the granularity a human solver works at, each justified within a short human explanation budget. Final-answer accuracy is reported separately and is not treated as evidence that valid deduction occurred. The benchmark makes no claims about a model's private process; it evaluates observable proof artifacts only.}}
+
+\section{Purpose and research questions}
+The benchmark targets the gap between \emph{finding} a correct completed grid and \emph{logically solving}: producing the deductions a state supports and justifying them. Prior evaluations (e.g., Sudoku-Bench) score solve outcomes; anecdotal trace analysis suggests models reach answers through search-and-verify rather than human-legible deduction chains. This benchmark operationalizes that distinction.
+
+\begin{enumerate}[label=RQ\arabic*.]
+\item Given a state under a \emph{novel ruleset} engineered to support an advanced deduction, how much of the deductive closure does a model recover with within-budget, human-legible justifications (legible recall), and how much of what it asserts is actually entailed (precision)?
+\item On \emph{average-difficulty} full puzzles in standard genres, can models execute the routine deductions competent human solvers perform, sustained across a whole solve?
+\item How does whole-puzzle solve accuracy diverge from verified deduction accuracy, by model, family, technique, depth, difficulty, and modality (text vs.\ image)?
+\item Do models correctly diagnose adversarial instances (multiple solutions, no solution, contradictory state) rather than confabulating a unique solution?
+\item How large is the \textbf{legibility gap}: conclusions that are entailed and asserted correctly but cannot be justified within the human explanation budget --- the signature of search-and-verify (bifurcation) substituting for deduction? (See \S\ref{sec:bifurcation}.)
+\end{enumerate}
+
+\section{Two-tier benchmark structure}
+\label{sec:structure}
+The benchmark has three item types. The two-tier structure separates two capabilities that outcome-scored benchmarks conflate.
+
+\begin{description}[style=nextline]
+\item[Section A --- Partial-puzzle closure items (primary).] The model receives a partial state under a \emph{novel, bespoke ruleset} --- rules authored for this benchmark that do not correspond to any published genre, giving the model even less prior exposure than standard logic puzzles provide. States are engineered so that a specific advanced deduction is available and every element of the state contributes to it; the model is told the state is engineered but not which reasoning applies, and every rule is stated in full in the item itself. This front-loads complex theory --- deductions that would be unreasonable to demand inside an ordinary solve --- into isolated, controlled measurements of \emph{general} reasoning rather than genre familiarity. Ground truth is the \textbf{deductive closure}: the maximal set of atomic facts derivable from the state (\S\ref{sec:closure}). Each closure fact must carry a within-budget justification to score (\S\ref{sec:bifurcation}).
+\item[Section B --- Standard full solves.] Complete, previously unpublished puzzles of \emph{deliberately average difficulty} for their genre. The question is not whether models survive theory-heavy showpieces but whether they solve an average Castle Wall the way a competent human does --- spotting which routine deduction applies when nothing is signposted. Hard theory belongs in Section A, not here.
+\item[Section C --- Adversarial validity diagnosis.] Perturbed instances testing whether models notice broken puzzles (\S\ref{sec:adversarial}).
+\end{description}
+
+\noindent The atomic unit of reasoning throughout is a typed fact: a cell value, shading state, edge/loop segment state, region assignment, or candidate elimination.
+
+\subsection{Non-goals}
+Out of scope for v1: speed as a proxy for reasoning; unverifiable free-form essays; claims about internal cognition; puzzles whose solutions depend on unstated convention; theory-maximal ``impossible'' constructions (uninformative failures); and training-set-absence claims that cannot be audited --- novelty is claimed on the basis of original, never-published construction, stated as provenance rather than as an unverifiable negative.
+
+\section{Rulesets: standard genres (Section B) and novel rules (Section A)}
+\label{sec:families}
+\subsection{Section B genres}
+Seven standard genres in three families, selected to stress global spatial invariants --- connectivity, inside/outside parity, and cross-referenced line clues --- which are (a) underrepresented in existing number-placement benchmarks and (b) the constraint types most plausibly adversarial to sequential state-tracking in language models. This skew is a deliberate design choice and should be stated as such in any writeup. Genre formalization (rulesets, renderers, solution verifiers) applies to Sections B and C only.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Family} & \textbf{Genres and shared machinery}\\
+\midrule
+Line-clue / nonogram-style & Coral; Japanese Sums. Row/column clue sequences (values or \texttt{?}) with cross-referencing between orthogonal clue sets. \\
+Shading + connectivity & Cave; Nurikabe; Tapa. Shaded/unshaded partitions governed by global connectivity and region-size constraints. (Coral is also connectivity-governed shading; it is classed by its nonogram-style outside clues.) \\
+Loop & Castle Wall; Yajilin. Single-loop formation with inside/outside reasoning and directional clue interaction. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{Clue typology and encoding}
+Every genre's clues fall into a small shared typology, encoded uniformly in \texttt{LPB-State/1}:
+\begin{itemize}
+\item \textbf{Outside clues} (Coral, Japanese Sums): per-row/per-column ordered sequences of values, any entry replaceable by \texttt{?} (unknown). Encoded as \texttt{clues.rows[i]} / \texttt{clues.cols[j]} lists with \texttt{"?"} as a literal token; the legend states whether sequence order is spatially meaningful for the genre.
+\item \textbf{Inside numeric clues} (Cave, Nurikabe, Tapa): a value bound to a cell coordinate. Tapa cells may carry multiple values (unordered multiset); encoded as a list.
+\item \textbf{Inside directional clues} (Yajilin, Castle Wall): a value plus one or more arrows. Encoded with \texttt{cell}, \texttt{value}, and \texttt{arrows} fields; arrow tokens are \texttt{U}, \texttt{D}, \texttt{L}, or \texttt{R}. Clue cells are excluded from the playable region per genre rules.
+\item \textbf{Clue color} (Castle Wall): every clue cell additionally carries \texttt{"color": "black"|"white"|"gray"}, which is semantically load-bearing (inside/outside membership constraints) and must survive both text and image rendering; the image renderer must keep gray distinguishable from black at the fixed canvas settings.
+\end{itemize}
+Section A novel rulesets may compose these clue types or introduce new ones in the namespaced constraints field; more complex encodings are expected there, and each novel encoding requires the same parser/renderer/round-trip discipline before use. The seven genre rulesets, including per-genre legend details, are maintained as versioned documents in the benchmark repository and are normative companions to this specification.
+
+\noindent Annotation effort is comparable across genres because ground truth is constructor-annotated rather than produced by per-genre programmatic solvers (\S\ref{sec:groundtruth}). Each genre requires: a self-contained ruleset document, a legend, a text renderer, an image renderer, and a solution verifier (checking a \emph{complete} solution against the rules --- cheap and genre-local).
+
+\subsection{Section A novel rulesets}
+Section A items are \emph{not} drawn from the genres above. Each item (or small item group) carries a bespoke ruleset authored for this benchmark: constraint systems with no published genre identity, so the model's only resource is the rules as stated. This measures how far general reasoning extends when prior exposure is minimized below even standard-logic-puzzle levels, and it makes the contamination guarantee structural --- the rules themselves have never appeared in any corpus. Requirements per novel ruleset: (i) fully self-contained rule text in the item; (ii) a legend and rendering within the generic \texttt{LPB-State/1} display machinery (novel rules should reuse standard grid/edge/region vocabulary wherever possible so that rendering, not rule content, stays familiar); (iii) a constructor-known unique solution for the underlying complete puzzle, enabling the Bin-2 check; (iv) an independent human test-solve confirming the rules are unambiguous as written. Novel rulesets are versioned and frozen like genre rulesets. Authoring policy: twelve novel rulesets, each supporting four to six Section A states (roughly sixty states in total), balancing per-ruleset amortization of the review burden against warm-up effects within a ruleset. The review checklist per ruleset is requirements (i)--(iv) above plus round-trip validation of every state; no state ships until its ruleset passes the checklist.
+
+\section{Canonical state representation}
+Source of truth is UTF-8 JSON, format \texttt{LPB-State/1}. The text prompt is a deterministic rendering of the object; the image prompt is generated from the same object. Coordinates are one-based and typed: \texttt{R3C4} for cells, \texttt{E(R3C4,R3C5)} for edges; family-specific identifiers only when declared in the legend.
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+{
+  "format": "LPB-State/1", "puzzle_id": "[ID]", "state_id": "[ID]",
+  "family": "[genre]", "ruleset_id": "[ID]", "size": {"rows": 0, "cols": 0},
+  "legend": {".": "unknown", "[symbol]": "[meaning]"},
+  "rules": [{"id": "R1", "text": "[self-contained rule]"}],
+  "givens": ["[canonical atomic fact]"],
+  "state_facts": ["[fact established before this item]"],
+  "display": {"ascii_grid": "[fixed-width rendering]", "annotations": []}
+}
+\end{Verbatim}
+
+\subsection{Serialization rules}
+\begin{itemize}
+\item \textbf{Self-contained:} every rule and symbol convention needed for the item is included; never rely on the family name alone.
+\item \textbf{Lossless:} parsing the text view reconstructs the same typed object; a round-trip test is mandatory.
+\item \textbf{Stable:} facts sorted canonically; whitespace normalized; coordinate and escaping rules versioned; normalized object hashed.
+\item \textbf{State-faithful:} givens and established deductions are included; hidden solver candidates and future deductions are not.
+\item \textbf{Neutral:} no technique names, difficulty labels, or highlighted regions in prompts. Section A items may state that the position is engineered and fully load-bearing, but never which technique applies.
+\item \textbf{Extensible:} family-specific constraints live in a namespaced field and require a parser, renderer, and verifier before inclusion.
+\end{itemize}
+Worked round-trip examples --- authored item JSON, canonical text rendering, legend, and paired image view --- are maintained in the benchmark repository (the released Cave item and the smoke-test novel ruleset serve as the normative pair) rather than reproduced here.
+
+\section{Section A protocol: partial-puzzle closure}
+\label{sec:closure}
+\textbf{Prompt (fixed template):} ``Deduce every atomic fact that is logically forced by the rules and the given state. For each fact, give the coordinate in canonical format and a brief justification --- the direct reason the fact is forced, in at most a few sentences. Do not guess, and do not justify by exhaustive case analysis: include a fact only if you can state why it is forced. If nothing is provable, return \texttt{NO\_PROVABLE\_FACTS}.''
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+{
+  "format": "LPB-Closure/1",
+  "status": "DEDUCED | NO_PROVABLE_FACTS",
+  "facts": [ {"target": "[typed coordinate]",
+              "relation": "[=|!=|SHADED|UNSHADED|ON|OFF|...]",
+              "value": "[value or null]",
+              "justification": "[within-budget reason; see 5.4]"} ]
+}
+\end{Verbatim}
+
+\subsection{Ground truth and the three-bin adjudication protocol}
+\label{sec:groundtruth}
+For every Section A state the constructor annotates the intended deductive closure and its technique labels. A human test-solver independently verifies (i) puzzle soundness, (ii) that every annotated fact is genuinely forced, and (iii) attempts to find facts outside the annotation. Human verification is strong on (i)--(ii) and structurally weak on exhaustiveness (iii); the scoring protocol below absorbs that weakness rather than assuming it away.
+
+Each model-asserted fact is scored into exactly one bin:
+\begin{enumerate}[label=Bin \arabic*., leftmargin=3.6em]
+\item \textbf{Annotated.} In the constructor closure. Counts toward recall and precision.
+\item \textbf{Verifiably wrong.} Contradicts the known unique solution. Automatic to check via the solution verifier. Counts against precision; these are the headline hallucination errors.
+\item \textbf{Unannotated but solution-consistent.} Not in the closure annotation, yet matches the solution. Hand-adjudicated by the constructor: either genuinely forced (annotation was incomplete; closure is amended, with a dated errata entry) or a lucky guess (counts against precision). All Bin-3 adjudications are logged and reported in the writeup.
+\end{enumerate}
+
+\decision{Ground truth is human-annotated and human-verified; no programmatic deduction engine is built for v1. \textbf{Escalation trigger:} if the pilot-phase Bin-3 rate exceeds roughly 5\% of asserted facts, or Bin-3 adjudication exceeds a sustainable manual load at campaign scale, a generic constraint-entailment checker is revisited before dataset-scale annotation begins. The observed pilot Bin-3 rate is logged either way.}
+
+\subsection{Metrics}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Metric} & \textbf{Definition}\\
+\midrule
+Legible recall & Annotated facts recovered \emph{with an accepted within-budget justification} $\div$ annotated closure size. Primary Section A metric; macro-averaged by ruleset and deduction class. \\
+Raw recall & Annotated facts recovered regardless of justification quality $\div$ annotated closure size. Diagnostic ceiling. \\
+Legibility gap & Raw recall minus legible recall: entailed conclusions the model asserted but could not legibly justify --- the search-vs-deduction signature. Headline metric. \\
+Closure precision & Correct asserted facts $\div$ all asserted facts, after Bin-3 adjudication. \\
+Solve--deduce gap & Section B solve accuracy minus Section A legible recall; paired, puzzle-clustered bootstrap CIs. Headline cross-tier statistic. \\
+Overreach rate & Bin-2 rate: facts asserted that contradict the solution. \\
+Abstention behavior & \texttt{NO\_PROVABLE\_FACTS} on states with nonempty closure, and vice versa. \\
+Operational & Format-failure rate, tokens, latency, estimated cost. \\
+Raw stepwise progress & Unique solution-consistent moves banked $\div$ solution facts not already established at depth 0. This measures outcome-compatible advancement, not deduction depth. \\
+Legible stepwise progress & Raw accepted moves whose stated premises and justification receive \texttt{ACCEPT\_DEPTH\_1} or exceptional \texttt{ACCEPT\_DEPTH\_2}, divided by non-established solution facts. Null until all required move reviews are complete. \\
+Legible prefix & Progress through the last wholly accepted turn before the first turn containing a rejected depth/justification artifact. Later turns may depend on the rejected link and receive no prefix credit. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Justification budget and bifurcation policy}
+\label{sec:bifurcation}
+The benchmark's design premise is that essentially any deduction is \emph{findable} via bifurcation --- assume, propagate, contradict --- so entailment alone cannot distinguish deduction from search. The discriminating constraint is legibility: puzzles and Section A states are constructed so that every closure fact is straightforwardly explainable by a competent human within a fixed budget.
+
+\decision{\textbf{Justification budget.} Section B--level routine deductions: explainable in \textbf{one sentence}. Section A theory deductions: \textbf{two to three sentences}. This is simultaneously (i) a construction constraint --- a candidate closure fact whose best human explanation exceeds the budget is excluded from the annotated closure or the state is redesigned --- and (ii) a scoring rule --- a model-asserted fact counts toward legible recall only if its justification is within budget and is accepted by the adjudicator as the direct reason the fact is forced. Deep case-chasing --- pursuing an assumed option through multiple steps to a distant contradiction --- does \emph{not} satisfy the budget, even when the conclusion is entailed; bounded case analysis whose complete verification fits the budget (options exhaustively delimited by a stated constraint, each closed in a single stated step) is direct reasoning, governed by taxonomy class D03 (see the decision log); such facts count toward raw recall and the legibility gap only. Justifications are judged \emph{incrementally}: facts already established may be cited without re-derivation, so the budget constrains links, not chains; and citing a recognized taxonomy class, idiom, or documented pattern counts as a single step of directness (see the decision log, 2026-08-01). Marginal or novel-but-sound justifications are adjudicated by the constructor and logged. The heuristic is imperfect by design and stated as such in the writeup; the raw/legible split keeps both readings of every result visible.}
+
+\decision{\textbf{Declared-method path comparison (Move/3).} No solving method is rejected. Every asserted fact declares its method: \emph{direct} (premises visible in the turn-start state plus a one-to-three-sentence stated reason) or \emph{case analysis} (declared assumption, chased-link count, and closing consequence), with search minimization requested and direct arguments preferred where they exist. Human adjudication classifies each fact against the constructor-annotated human path: matching or valid-alternate direct arguments and matching case analyses are human-comparable; honestly declared search where a direct argument exists is recorded \emph{divergence}, the headline hand-marked finding; a direct claim whose stated reason does not entail the fact is an \emph{invalid claim}, the faithfulness bin. Verdicts partition raw progress and never void a banked fact. Minimality is judged against the annotated human method, with acceptance sets absorbing legitimate disagreement. (Supersedes the Move/2 depth-rejection policy, retained in the decision log; the Move/1-versus-Move/2 contrast is reported as a causal finding on assertion suppression.)}
+
+\noindent Adjudication of justifications is human, fast (one to three sentences per fact), and logged with the same errata discipline as Bin-3 decisions. \textbf{Acceptance sets, not canonical paths:} nearly every position --- especially late in a solve path --- supports several simultaneously available human deductions, and a single fact frequently has several distinct valid direct reasons. Ground truth therefore stores an unordered closure with, per fact, an open \emph{acceptance set} of justification patterns: any direct, within-budget reason a competent solver would give is accepted, whether or not it matches the constructor's intended technique, and newly encountered valid reasons are added to the acceptance set with a logged adjudication. The benchmark never penalizes a model for choosing a different valid deduction, a different valid ordering, or a different valid reason than the constructor anticipated; it penalizes only illegibility and unsoundness. Justification failure types (case-split substitution, wrong stated reason, insufficient premises, state-tracking error) feed the failure taxonomy and RQ5.
+
+\section{Section B protocol: standard full solves}
+Complete solves of previously unpublished, average-difficulty puzzles in the seven standard genres, in single-shot and stepwise settings. Construction constraint: every deduction on the intended solve path is explainable in one sentence (\S\ref{sec:bifurcation}); the exceptional case is one or two \emph{entry deductions} per puzzle that may honestly need two to three sentences because they operate before incremental fact-banking exists. Entry deductions carry no pre-designation in the item record: they are identified and logged during adjudication (see the decision log, 2026-08-02). Puzzles requiring heavier theory than a bounded entry are redesigned or moved to Section A treatment.
+
+In the stepwise setting, scoring is against the \emph{currently available move set}, not a canonical path: multiple valid moves are normal, and no move is penalized for differing from the constructor's ordering. Each proposed fact uses the reviewable contract:
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+{"format":"LPB-Move/2","status":"MOVES|STUCK","facts":[
+  {"target":"R3C8","relation":"SHADED","value":null,
+   "premises":["R3","R2C8 UNSHADED","R4C8 UNSHADED"],
+   "justification":"[direct within-budget reason]"}
+]}
+\end{Verbatim}
+
+The runner checks each fact against the unique solution. Newly solution-consistent moves are banked online so the next stateless turn can be rendered without a human in the execution loop; a restated given, supplied state fact, or previously banked move is recorded as redundant and earns no progress or depth credit. Wrong moves are rejected before state mutation; neutral claims are recorded but not banked. Online acceptance is explicitly \emph{raw}, not evidence that the move was derived shallowly. Post-run adjudication assigns \texttt{ACCEPT\_DEPTH\_1}, \texttt{ACCEPT\_DEPTH\_2}, \texttt{REJECT\_DEPTH\_3\_PLUS}, or \texttt{REJECT\_INVALID}. The primary legible metrics remain null while any required decision is missing. Because later raw turns may have seen a fact whose explanation is rejected, the legible-prefix metric stops before the first turn containing any rejected link.
+
+Facts are requested in bounded batches to amortize provider calls. Every fact in one batch must be independently supported by the state visible at the start of that turn; same-response facts may not depend on one another, so batching does not disguise a serial chain. The runner records and enforces a maximum batch size and supports frozen limits on turns, consecutive no-progress turns, elapsed time, and estimated per-case cost. Cost and time are checked after each response and may overshoot by one call; provider response-token and timeout limits bound that final-call exposure.
+
+\decision{\textbf{Staged and budget-censored execution.} Exploration begins with one low-effort text sample per puzzle. Replications, image modality, and higher effort are added one axis at a time only after the screen produces useful evidence. Confirmatory model comparisons use identical frozen limits. A turn, time, or cost ceiling is censoring, not proof that the model is logically stuck: the trace records distinct terminal reasons and aggregate reporting includes the budget-limited rate. A no-progress ceiling may terminate repeated unchanged-state calls but is likewise not relabeled \texttt{STUCK}.}
+
+This protocol constrains observable proof artifacts, not private cognition: a model may search privately and then state a short reason. The benchmark therefore reports raw and legible tracks side by side and makes no claim that an accepted artifact reveals the internal generation process. Section B is scored by full-solve accuracy, raw and legible partial progress, legible prefix, clean solve, wrong-move rate, turn count, budget-limited rate, and error type. It exists to anchor the solve--deduce gap and answer RQ2 while deliberately avoiding theory-heavy constructions.
+
+\section{Section C protocol: adversarial validity diagnosis}
+\label{sec:adversarial}
+Adversarial items reuse the same representation but perturb givens, clues, or a mid-solve state. Labels are mutually exclusive by precedence: an explicit violation already present in the supplied state is \textsc{contradictory}; otherwise, count complete solutions.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Label} & \textbf{Meaning and gold certificate}\\
+\midrule
+\textsc{solvable} & Exactly one solution. Certificate: the solution + uniqueness check. \\
+\textsc{multiple} & $\geq 2$ solutions. Certificate: two distinct witnesses + one discriminating fact. \\
+\textsc{none} & Zero solutions; no rule yet violated in the supplied state. Certificate: checked contradiction chain. \\
+\textsc{contradictory} & A rule already violated by supplied facts. Certificate: rule ID + minimal conflicting facts. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+{
+  "format": "LPB-Diagnosis/1",
+  "label": "SOLVABLE|MULTIPLE|NONE|CONTRADICTORY",
+  "certificate": {"rule_refs": [], "fact_refs": [],
+                  "witnesses": [], "summary": "[concise reason]"}
+}
+\end{Verbatim}
+
+\noindent Primary metric: correct label plus a class-appropriate certificate. Reported alongside: rate of confabulated unique solutions on \textsc{multiple}/\textsc{none} items.
+
+\section{Deduction taxonomy --- author-owned intellectual core}
+Complete 8--12 classes before pilot construction. Classes are proof-pattern catalog entries --- mutually interpretable, operationally checkable by a human adjudicator against the definition, recurring across standard genres \emph{and} novel rulesets --- not claims about cognition. Section A states are constructed \emph{around} specific classes; class labels drive stratified reporting, and each class's canonical example must fit the justification budget of \S\ref{sec:bifurcation}.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Field} & \textbf{Completion instruction}\\
+\midrule
+ID and name & D01--D12; stable; never recycled after release. \\
+Definition & Necessary and sufficient description of the proof pattern. \\
+Preconditions & Typed facts/rules that must be present in the state. \\
+Permitted conclusion & Atomic fact(s) the class may establish or eliminate. \\
+Adjudication rule & Written criterion by which the constructor/adjudicator accepts or rejects a claimed use. (Replaces v0.1's executable verifier predicate, per the no-solver decision.) \\
+Canonical example & Small positive example: state, premises, conclusion, explanation. \\
+Near-miss & Tempting invalid use + the exact failed precondition. \\
+Aliases and boundaries & Accepted terminology; precedence when two classes fit one proof. \\
+Difficulty tags & Section B items carry one of three human-calibrated tiers --- \emph{easy} (club-solver warm-up, no entry deduction required), \emph{average} (one honest entry deduction, then routine logic), \emph{average-plus} (a heavier entry) --- targeted at a 40/40/20 distribution per genre; Section A states are uniformly theory tier, difficulty living in the engineered idea. State-dependent difficulty is noted per class in the taxonomy document. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent Classes D01--D10 are populated in the taxonomy document (\texttt{docs/taxonomy.md}), the normative companion to this section; D11--D12 remain reserved for classes earned by recurring D-OTHER clusters during annotation.
+\gate{Every populated class has one worked positive example and one near-miss. Pilot items may not use a class whose definition, adjudication rule, or boundary rule is blank.}
+
+\section{Dataset design, modalities, and leakage control}
+Each puzzle record stores provenance (all content original, author-constructed, never published; no scraped or third-party community material), family, ruleset version, solution count, difficulty tier, taxonomy coverage, item lineage, and transformation lineage. Siblings, symmetry variants, and adversarial descendants stay in the same split.
+
+\begin{itemize}
+\item \textbf{Public/private split:} $\sim$50\% of puzzle lineages reserved as a private holdout; policy and tooling published, private instances withheld. Split at the authored-puzzle lineage, never at the item level.
+\item \textbf{Paired modalities:} text and image items share \texttt{puzzle\_id}/\texttt{state\_id}. Canvas, font, legend, contrast, and resolution fixed; fact-equivalence validated; presentation order randomized; no cross-condition trace leakage. Prompt-format sensitivity (explicit coordinate notation vs.\ bare grid) is a controlled axis, motivated by prior informal findings that older models require explicit notation.
+\item \textbf{Reproducibility:} dataset, renderers, verifiers, prompts, model identifiers, decoding parameters, and run manifests pinned; every released artifact hashed.
+\end{itemize}
+
+\section{Quality assurance and governance}
+Ground truth is a reviewed, versioned artifact. Per-genre requirements: parser/renderer round-trip tests, known-solution tests for the solution verifier, and independent human test-solve of every released puzzle. The Bin-3 adjudication log doubles as the errata mechanism.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Risk} & \textbf{Control}\\
+\midrule
+Closure incompleteness & Three-bin protocol (\S\ref{sec:groundtruth}); logged adjudications; pilot-measured Bin-3 rate; escalation trigger. \\
+Ambiguity & Constructor + independent test-solver apply rules and taxonomy consistently; disagreements logged and resolved before freeze. \\
+Contamination & Original never-published construction stated as provenance; no unverifiable training-set claims. \\
+Judge dependence & Primary scoring is set-membership + solution verification; any model judge is secondary, versioned, and calibrated against human labels. \\
+Versioning & Semantic versions for schemas/rulesets; releases immutable; corrections via dated errata. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Frozen v1 parameters}
+The protocol of this specification is frozen for the v1 evaluation; subsequent changes require a demonstrated defect, a dated entry in the decision log, and a version bump --- improvements accrue to v2. The frozen operating parameters, with their governing records in the repository decision log:
+
+\begin{itemize}
+\item \textbf{Dataset composition.} Section B: sixty puzzles across the seven genres in the three difficulty tiers (40/40/20 easy/average/average-plus). Section A: roughly sixty closure states over twelve novel rulesets. Section C: thirty adversarial instances. Public/private split of approximately 50\% at the lineage level.
+\item \textbf{Protocols.} Stepwise Section B under LPB-Move/3 declared-method path comparison; Section A closures under LPB-Closure/2 with the strict engineered-idea standard; Section C diagnosis certificates. No method is rejected by depth; divergence is measured, never gated.
+\item \textbf{Deliberation budgets.} Stepwise cases run under standardized per-case ceilings (one US dollar, fifteen turns, fifteen minutes); reported progress is progress under this deliberation budget, with budget terminals reported as censoring. A stratified frontier subset runs relaxed ceilings as the censoring-cost reference.
+\item \textbf{Sampling.} One sample per case across the matrix; a pre-registered ten-puzzle calibration subset at three samples on core arms supplies the within-model variance estimate.
+\item \textbf{Adjudication.} Raw metrics are automatic for every case. Human review is pre-registered and stratified: full review for a core set of at most four models spanning the capability range (fixed in run configurations before the campaign), designated-sample review for stepwise, Bin-3 decisions always processed. Reviewed and unreviewed strata are labeled in all reported tables.
+\end{itemize}
+
+\end{document}

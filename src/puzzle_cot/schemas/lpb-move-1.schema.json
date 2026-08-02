@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-move-1.schema.json",
+  "$comment": "FILE PURPOSE: historical schema for stepwise Section B traces created before observable depth review was added. LPB-Move/1 carried atomic facts without premises or justifications and therefore supports raw solution-consistency analysis only. The active prompt and parser use LPB-Move/3; retain this file so archived run formats remain documented rather than silently reinterpreted.",
+  "title": "LPB-Move/1",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Move/1"},
+    "status": {"enum": ["MOVES", "STUCK"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["target", "relation", "value"],
+        "properties": {"target": {"type": "string"}, "relation": {"type": "string"}, "value": {}}
+      }
+    }
+  }
+}

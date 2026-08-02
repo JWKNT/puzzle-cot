@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "FILE PURPOSE: deterministic, credential-free execution configuration for smoke tests and demonstrations.",
+    "The fixture provider replays responses.fixture.jsonl while exercising the same case expansion, concurrency, tracing, parsing, pricing, resume, and scoring paths used by live providers. Relative fixture paths are resolved against this file by the CLI.",
+    "This is not a recommended live-model configuration or a source of current prices. Keep one text sample and no retries so CI remains exact and failures are attributable to harness behavior rather than sampling or network variability."
+  ],
+  "models": [
+    {
+      "id": "fixture-model",
+      "provider": "fixture",
+      "responses": "responses.fixture.jsonl",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 1.0, "output_per_million": 2.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 1,
+    "concurrency": 4,
+    "retries": 0,
+    "splits": ["pilot"],
+    "prompt_version": "LPB-Prompt/3"
+  }
+}

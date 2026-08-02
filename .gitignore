@@ -1,0 +1,31 @@
+# FILE PURPOSE
+#
+# This list keeps machine-local caches, build products, virtual environments,
+# run traces, and macOS metadata out of version control. In particular, runs/
+# can contain raw provider responses and regenerated derived metrics; those are
+# experiment artifacts that should be published intentionally rather than mixed
+# into source commits. Canonical smoke fixtures under examples/ remain tracked.
+#
+# Do not ignore authored datasets, adjudication policies, schemas, or prompt
+# sources merely because they are large: those are provenance-bearing research
+# inputs. Add narrowly scoped generated paths instead of broad data globs.
+
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+.venv/
+dist/
+build/
+*.egg-info/
+runs/
+.DS_Store
+# Local secrets: .env is sourced by the pc wrapper and must never be committed.
+.env
+# Consider ignoring solutions for future private-split puzzles, e.g.:
+# solutions/private/
+# Calibration run archives: bulky traces, not release artifacts
+runs-archive/
+# Private holdout: gold that must never reach a public corpus
+dataset/private/
+solutions/private/

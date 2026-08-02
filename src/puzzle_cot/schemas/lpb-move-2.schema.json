@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-move-2.schema.json",
+  "$comment": "FILE PURPOSE: reviewable stepwise Section B turn response. LPB-Move/2 adds explicit premises and a within-budget justification to every proposed atomic fact so raw solution consistency can be reported separately from adjudicated shallow deduction. LPB-Prompt/4 may request a configured batch, but every fact must be independently supported by the state visible at turn start and the runner enforces the configured maximum. The runner may bank solution-consistent moves online, but scoring keeps legible progress null until human depth review is complete; the model never self-certifies depth. LPB-Move/3 is now the active prompt contract; this schema documents archived Move/2 traces (rounds 2-3), whose depth-rejection design was superseded by declared-method path comparison (decision log 2026-08-02).",
+  "title": "LPB-Move/2",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Move/2"},
+    "status": {"enum": ["MOVES", "STUCK"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target", "relation", "value", "premises", "justification"],
+        "properties": {
+          "target": {"type": "string"},
+          "relation": {"type": "string"},
+          "value": {},
+          "premises": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "justification": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

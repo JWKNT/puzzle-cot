@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-item-1.schema.json",
+  "$comment": "FILE PURPOSE: common dataset envelope joining one LPB state to section-specific gold data, lineage-safe split metadata, supported modalities, and analysis tags. Runtime validation routes gold requirements by Section A/B/C and enforces cross-file uniqueness and lineage isolation. Additional metadata is allowed for provenance and taxonomy, but must never alter the model-visible state implicitly.",
+  "title": "LPB-Item/1",
+  "type": "object",
+  "required": ["format", "item_id", "section", "lineage_id", "split", "state", "gold"],
+  "properties": {
+    "format": {"const": "LPB-Item/1"},
+    "item_id": {"type": "string", "minLength": 1},
+    "section": {"enum": ["A", "B", "C"]},
+    "lineage_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["public", "private", "pilot", "dev"]},
+    "modalities": {"type": "array", "items": {"enum": ["text", "image"]}, "uniqueItems": true},
+    "state": {"$ref": "lpb-state-1.schema.json"},
+    "gold": {"type": "object"},
+    "tags": {"type": "object"}
+  }
+}

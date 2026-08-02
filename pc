@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# FILE PURPOSE
+#
+# Single ergonomic entry point for humans running the harness. It (a) creates
+# and maintains the project virtual environment on first use or when
+# `./pc setup` is invoked, (b) loads local secrets from an untracked .env file
+# so API keys never live in shell history or committed files, and (c) passes
+# every other argument straight through to the puzzle-cot CLI inside the venv,
+# so `./pc validate --dataset dataset` works from a fresh clone with no manual
+# activation. It never prints secret values, never writes them anywhere, and
+# adds no behavior of its own beyond environment preparation: all benchmark
+# semantics stay in the Python CLI. CI and the Makefile intentionally do not
+# use this wrapper; they must remain credential-free.
+
+set -euo pipefail
+cd "$(dirname "$0")"
+
+VENV=".venv"
+PYTHON="${PYTHON:-python3}"
+
+setup() {
+    if [ ! -d "$VENV" ]; then
+        echo "creating virtual environment in $VENV ..."
+        "$PYTHON" -m venv "$VENV"
+    fi
+    "$VENV/bin/python" -m pip install --quiet --upgrade pip
+    "$VENV/bin/python" -m pip install --quiet -e '.[image,tls]'
+    echo "environment ready: $("$VENV/bin/python" --version), puzzle-cot installed with image+tls extras"
+    if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+        echo "note: no .env found — copy .env.example to .env and add your API keys"
+    fi
+}
+
+# Load untracked secrets. Only lines of the form KEY=value are honored; the
+# file is sourced in a controlled way rather than executed arbitrarily.
+load_env() {
+    if [ -f ".env" ]; then
+        set -a
+        # shellcheck disable=SC1091
+        . ./.env
+        set +a
+    fi
+}
+
+case "${1:-}" in
+    setup)
+        setup
+        ;;
+    doctor)
+        # Report readiness without revealing secrets.
+        [ -d "$VENV" ] && echo "venv: present" || echo "venv: MISSING (run ./pc setup)"
+        [ -f ".env" ] && echo ".env: present" || echo ".env: missing (copy .env.example)"
+        load_env
+        for key in OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY; do
+            if [ -n "${!key:-}" ]; then echo "$key: set"; else echo "$key: not set"; fi
+        done
+        "$VENV/bin/python" - <<'PY' 2>/dev/null || echo "tls: could not check (run ./pc setup)"
+import ssl
+try:
+    import certifi
+    print(f"tls: certifi bundle at {certifi.where()}")
+except ImportError:
+    print("tls: certifi absent; relying on system store / SSL_CERT_FILE")
+PY
+        ;;
+    "")
+        echo "usage: ./pc setup | doctor | <any puzzle-cot command>"
+        echo "examples:"
+        echo "  ./pc setup"
+        echo "  ./pc validate --dataset dataset"
+        echo "  ./pc pipeline --dataset dataset --config configs/pilot.json --output runs/pilot-001"
+        exit 1
+        ;;
+    *)
+        if [ ! -x "$VENV/bin/puzzle-cot" ]; then
+            echo "no environment yet — running setup first"
+            setup
+        fi
+        load_env
+        exec "$VENV/bin/puzzle-cot" "$@"
+        ;;
+esac

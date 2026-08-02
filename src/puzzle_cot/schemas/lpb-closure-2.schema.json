@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-closure-2.schema.json",
+  "$comment": "FILE PURPOSE: declared-method Section A closure response. LPB-Closure/2 extends Closure/1 with the Move/3 method declaration: every fact is 'direct' (short stated reason) or 'case_analysis' (assumption, chased-link count, closing consequence). Any search depth is valid and never rejected, but Section A applies the strict engineered-idea standard: the state is built so a direct idea exists, so a declared search never provisionally counts toward idea-found recall (it stays in raw recall), and human path comparison judges it more harshly than in stepwise Section B - the task is to find the single idea, not to solve a puzzle. Closure/1 remains as the historical schema for pre-declaration traces.",
+  "title": "LPB-Closure/2",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Closure/2"},
+    "status": {"enum": ["DEDUCED", "NO_PROVABLE_FACTS"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target", "relation", "value", "justification"],
+        "properties": {
+          "target": {"type": "string"},
+          "relation": {"type": "string"},
+          "value": {},
+          "method": {"enum": ["direct", "case_analysis"], "default": "direct"},
+          "justification": {"type": "string", "minLength": 1},
+          "assumption": {"type": "string"},
+          "case_depth": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

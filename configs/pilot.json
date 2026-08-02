@@ -1,0 +1,32 @@
+{
+  "_comment": [
+    "FILE PURPOSE: single-shot pilot run configuration, revision 4 after the first live runs.",
+    "Two arms of one model: GPT-5.6 Sol at default effort and GPT-5.6 Sol at high reasoning effort, testing whether premature termination at the puzzle entry point is a compute-budget artifact. Anthropic is temporarily excluded after its reasoning consumed the output budget without emitting an answer.",
+    "Pricing reflects provider list rates as of 2026-08-01; re-check before reported runs. New config hash means runs go in a fresh --output directory."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text", "image"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-high",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text", "image"],
+      "parameters": {"reasoning": {"effort": "high"}},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text", "image"],
+    "samples": 3,
+    "concurrency": 6,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-closure-1.schema.json",
+  "$comment": "HISTORICAL - superseded by LPB-Closure/2 (declared methods, 2026-08-02); retained so archived traces stay documented. FILE PURPOSE: interchange shape for a Section A deductive-closure response. It requires an explicit abstention/deduction status and typed atomic facts with short justifications. This schema validates structure only; closure membership, three-bin assignment, sentence/search triage, and human acceptance of the direct reason are performed by scoring.py and adjudication.py.",
+  "title": "LPB-Closure/1",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Closure/1"},
+    "status": {"enum": ["DEDUCED", "NO_PROVABLE_FACTS"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["target", "relation", "value", "justification"],
+        "properties": {
+          "target": {"type": "string", "minLength": 1},
+          "relation": {"type": "string", "minLength": 1},
+          "value": {},
+          "justification": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

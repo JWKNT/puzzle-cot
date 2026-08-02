@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-state-1.schema.json",
+  "$comment": "FILE PURPOSE: editor/interchange contract for the canonical model-visible puzzle state. It documents identity, dimensions, complete rules and legend, constructor givens, previously established facts, and deterministic display material. Runtime validation additionally normalizes sortable fields and enforces invariants that JSON Schema cannot express. Family-specific extensions may be added without using this schema to leak hidden candidates, intended techniques, or future deductions.",
+  "title": "LPB-State/1",
+  "type": "object",
+  "required": ["format", "puzzle_id", "state_id", "family", "ruleset_id", "size", "legend", "rules", "givens", "state_facts", "display"],
+  "properties": {
+    "format": {"const": "LPB-State/1"},
+    "puzzle_id": {"type": "string", "minLength": 1},
+    "state_id": {"type": "string", "minLength": 1},
+    "family": {"type": "string", "minLength": 1},
+    "ruleset_id": {"type": "string", "minLength": 1},
+    "size": {
+      "type": "object",
+      "required": ["rows", "cols"],
+      "properties": {"rows": {"type": "integer", "minimum": 1}, "cols": {"type": "integer", "minimum": 1}},
+      "additionalProperties": false
+    },
+    "legend": {"type": "object", "additionalProperties": {"type": "string"}},
+    "rules": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["id", "text"], "properties": {"id": {"type": "string"}, "text": {"type": "string", "minLength": 1}}}
+    },
+    "givens": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "state_facts": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "display": {
+      "type": "object", "required": ["ascii_grid", "annotations"],
+      "properties": {"ascii_grid": {"type": "string", "minLength": 1}, "annotations": {"type": "array"}}
+    }
+  }
+}

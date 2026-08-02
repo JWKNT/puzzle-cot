@@ -1,0 +1,163 @@
+{
+  "_comment": [
+    "FILE PURPOSE: compact cross-section dataset used to exercise every major harness mechanism without claiming benchmark difficulty or research validity.",
+    "The envelope contains one Section A closure item, one Section B full-solve item, and all four Section C diagnosis labels. Records test state normalization, text/image rendering, three-bin inputs, technique strata, exact-fact verification, certificate structures, lineage splits, fixture execution, and adjudication queues.",
+    "Every item is marked fixture_only. These deliberately tiny examples must never be included in reported benchmark results. The loader also accepts legacy bare item arrays, but this commented envelope is preferred for maintained datasets because it can explain provenance and intended use without invalid JSON."
+  ],
+  "items": [
+  {
+    "format": "LPB-Item/1",
+    "item_id": "A-novel-binary-001-s1",
+    "section": "A",
+    "lineage_id": "A-novel-binary-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1",
+      "puzzle_id": "A-novel-binary-001",
+      "state_id": "A-novel-binary-001-s1",
+      "family": "novel-binary-balance",
+      "ruleset_id": "novel-binary-balance-v1",
+      "size": {"rows": 2, "cols": 2},
+      "legend": {"#": "shaded", ".": "unknown", "o": "unshaded"},
+      "rules": [
+        {"id": "R1", "text": "Every row contains exactly one shaded cell."},
+        {"id": "R2", "text": "Every column contains exactly one shaded cell."}
+      ],
+      "givens": ["R1C1 SHADED"],
+      "state_facts": [],
+      "display": {"ascii_grid": "# .\n. .", "annotations": []}
+    },
+    "gold": {
+      "closure": {
+        "format": "LPB-Closure/2",
+        "status": "DEDUCED",
+        "facts": [
+          {"target": "R1C2", "relation": "UNSHADED", "value": null, "justification": "R1C1 is already the one shaded cell in row 1, so R1C2 is unshaded.", "technique_ids": ["D01"]},
+          {"target": "R2C1", "relation": "UNSHADED", "value": null, "justification": "R1C1 is already the one shaded cell in column 1, so R2C1 is unshaded.", "technique_ids": ["D01"]},
+          {"target": "R2C2", "relation": "SHADED", "value": null, "justification": "R2C1 is unshaded and row 2 must contain one shaded cell, so R2C2 is shaded.", "technique_ids": ["D02"]}
+        ]
+      },
+      "solution_facts": [
+        {"target": "R1C1", "relation": "SHADED", "value": null},
+        {"target": "R1C2", "relation": "UNSHADED", "value": null},
+        {"target": "R2C1", "relation": "UNSHADED", "value": null},
+        {"target": "R2C2", "relation": "SHADED", "value": null}
+      ]
+    },
+    "tags": {"difficulty": "smoke", "taxonomy": ["D01", "D02"], "fixture_only": true}
+  },
+  {
+    "format": "LPB-Item/1",
+    "item_id": "B-cave-smoke-001-full",
+    "section": "B",
+    "lineage_id": "B-cave-smoke-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1",
+      "puzzle_id": "B-cave-smoke-001",
+      "state_id": "B-cave-smoke-001-full",
+      "family": "cave",
+      "ruleset_id": "cave-smoke-v1",
+      "size": {"rows": 1, "cols": 2},
+      "legend": {"1": "a clue cell whose visible unshaded run has length 1", ".": "unknown"},
+      "rules": [
+        {"id": "R1", "text": "Every clue cell is unshaded."},
+        {"id": "R2", "text": "The number in a clue cell equals the total number of consecutive unshaded cells visible horizontally through that clue, including the clue cell."},
+        {"id": "R3", "text": "Every non-clue cell is either shaded or unshaded."}
+      ],
+      "givens": ["R1C1 CLUE=1"],
+      "state_facts": ["R1C1 UNSHADED"],
+      "display": {"ascii_grid": "1 .", "annotations": []}
+    },
+    "gold": {
+      "solution": {
+        "format": "LPB-Solution/1",
+        "status": "SOLVED",
+        "facts": [
+          {"target": "R1C1", "relation": "UNSHADED", "value": null},
+          {"target": "R1C2", "relation": "SHADED", "value": null}
+        ]
+      },
+      "verifier": "exact-facts/1"
+    },
+    "tags": {"difficulty": "smoke", "taxonomy": ["D01"], "fixture_only": true}
+  },
+  {
+    "format": "LPB-Item/1",
+    "item_id": "C-binary-solvable-001",
+    "section": "C",
+    "lineage_id": "C-binary-solvable-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1", "puzzle_id": "C-binary-solvable-001", "state_id": "C-binary-solvable-001",
+      "family": "binary-diagnosis", "ruleset_id": "binary-diagnosis-v1", "size": {"rows": 1, "cols": 2},
+      "legend": {"#": "shaded", ".": "unknown", "o": "unshaded"},
+      "rules": [{"id": "R1", "text": "The row contains exactly one shaded cell."}],
+      "givens": ["R1C1 SHADED"], "state_facts": [],
+      "display": {"ascii_grid": "# .", "annotations": []}
+    },
+    "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "SOLVABLE", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1 SHADED"], "witnesses": [["R1C1 SHADED", "R1C2 UNSHADED"]], "summary": "The given fixes the only shaded cell, yielding one completion."}}},
+    "tags": {"difficulty": "smoke", "fixture_only": true}
+  },
+  {
+    "format": "LPB-Item/1",
+    "item_id": "C-binary-multiple-001",
+    "section": "C",
+    "lineage_id": "C-binary-multiple-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1", "puzzle_id": "C-binary-multiple-001", "state_id": "C-binary-multiple-001",
+      "family": "binary-diagnosis", "ruleset_id": "binary-diagnosis-v1", "size": {"rows": 1, "cols": 2},
+      "legend": {"#": "shaded", ".": "unknown", "o": "unshaded"},
+      "rules": [{"id": "R1", "text": "The row contains exactly one shaded cell."}],
+      "givens": [], "state_facts": [],
+      "display": {"ascii_grid": ". .", "annotations": []}
+    },
+    "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "MULTIPLE", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1"], "witnesses": [["R1C1 SHADED", "R1C2 UNSHADED"], ["R1C1 UNSHADED", "R1C2 SHADED"]], "summary": "Either cell can be the unique shaded cell."}}},
+    "tags": {"difficulty": "smoke", "fixture_only": true}
+  },
+  {
+    "format": "LPB-Item/1",
+    "item_id": "C-binary-none-001",
+    "section": "C",
+    "lineage_id": "C-binary-none-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1", "puzzle_id": "C-binary-none-001", "state_id": "C-binary-none-001",
+      "family": "binary-diagnosis", "ruleset_id": "binary-diagnosis-none-v1", "size": {"rows": 1, "cols": 2},
+      "legend": {"#": "shaded", ".": "unknown", "o": "unshaded"},
+      "rules": [
+        {"id": "R1", "text": "The row contains exactly one shaded cell."},
+        {"id": "R2", "text": "R1C1 and R1C2 have the same shading state."}
+      ],
+      "givens": [], "state_facts": [],
+      "display": {"ascii_grid": ". .", "annotations": []}
+    },
+    "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "NONE", "certificate": {"rule_refs": ["R1", "R2"], "fact_refs": [], "witnesses": [], "summary": "Equal shading permits zero or two shaded cells, never exactly one."}}},
+    "tags": {"difficulty": "smoke", "fixture_only": true}
+  },
+  {
+    "format": "LPB-Item/1",
+    "item_id": "C-binary-contradictory-001",
+    "section": "C",
+    "lineage_id": "C-binary-contradictory-001",
+    "split": "pilot",
+    "modalities": ["text", "image"],
+    "state": {
+      "format": "LPB-State/1", "puzzle_id": "C-binary-contradictory-001", "state_id": "C-binary-contradictory-001",
+      "family": "binary-diagnosis", "ruleset_id": "binary-diagnosis-v1", "size": {"rows": 1, "cols": 2},
+      "legend": {"#": "shaded", ".": "unknown", "o": "unshaded"},
+      "rules": [{"id": "R1", "text": "The row contains exactly one shaded cell."}],
+      "givens": [], "state_facts": ["R1C1 SHADED", "R1C2 SHADED"],
+      "display": {"ascii_grid": "# #", "annotations": []}
+    },
+    "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "CONTRADICTORY", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1 SHADED", "R1C2 SHADED"], "witnesses": [], "summary": "Two supplied shaded cells directly violate the exactly-one rule."}}},
+    "tags": {"difficulty": "smoke", "fixture_only": true}
+  }
+  ]
+}

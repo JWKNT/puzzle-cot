@@ -1,0 +1,48 @@
+# FILE PURPOSE
+#
+# This is the package/build boundary for puzzle-cot. It declares the minimum
+# Python version, zero-dependency text harness, optional Pillow image support,
+# console entry point, src-layout discovery, and inclusion of editor-facing JSON
+# Schemas in built distributions. Keeping metadata here lets editable installs,
+# wheels, CI, and local CLI use resolve the same package structure.
+#
+# Runtime provider SDKs are intentionally absent: clients.py uses the standard
+# library so an SDK upgrade cannot silently change benchmark requests. The tls
+# extra installs certifi so TLS verification works on interpreters (notably
+# macOS python.org builds) that do not wire in the system certificate store;
+# clients.py prefers certifi's bundle when importable and never disables
+# verification. Add a
+# dependency only when its behavior is necessary, pinned/testable, and described
+# in the repository's mechanism comments. Version changes should be considered
+# whenever observable serialization, prompting, execution, or scoring changes.
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "puzzle-cot"
+version = "0.6.1"
+description = "Reproducible evaluation harness for the WPC Deductive Reasoning Benchmark"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "WPC Deductive Reasoning Benchmark contributors"}]
+dependencies = []
+
+[project.optional-dependencies]
+image = ["Pillow>=10"]
+tls = ["certifi"]
+dev = ["coverage>=7"]
+
+[project.scripts]
+puzzle-cot = "puzzle_cot.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+puzzle_cot = ["schemas/*.json"]

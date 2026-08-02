@@ -1,0 +1,615 @@
+{
+  "_comment": [
+    "FILE PURPOSE: first real Section B item - a standard 10x10 Cave for the pilot split.",
+    "Clues are encoded twice from one authored source: canonical given strings (RxCy CLUE n) for explicit-coordinate reading, and digits in the ascii grid for spatial reading; the legend binds the two.",
+    "gold.solution.facts is generated from solutions/B-cave-001.solution.txt via tools/solution_from_grid.py and was rules-verified (connectivity, edge-contact, all 18 sight counts) on 2026-08-01. CONTENT REVISION r2 (2026-08-01, same day): R4C6 clue changed 5 to 6; solution flips R1C6 to UNSHADED and R2C5 to SHADED; full re-verification performed against the r2 clue set. REPRESENTATION REVISION r3: the 18 clue-cell UNSHADED facts are now explicit state_facts so they are depth-0 premises rather than model deductions or partial-progress credit. Runs with dataset_hash c286c93c... measured r1; later hashes identify these revisions. tags.taxonomy remains for the author to fill from the intended solve path per docs/taxonomy.md."
+  ],
+  "items": [
+    {
+      "format": "LPB-Item/1",
+      "item_id": "B-cave-001-full",
+      "section": "B",
+      "lineage_id": "B-cave-001",
+      "split": "pilot",
+      "modalities": [
+        "text",
+        "image"
+      ],
+      "state": {
+        "format": "LPB-State/1",
+        "puzzle_id": "B-cave-001",
+        "state_id": "B-cave-001-full",
+        "family": "cave",
+        "ruleset_id": "cave-v1",
+        "size": {
+          "rows": 10,
+          "cols": 10
+        },
+        "legend": {
+          ".": "cell with unknown shading and no clue",
+          "2": "clue cell (digit is the clue value; clue cells are part of the cave)",
+          "3": "clue cell (digit is the clue value; clue cells are part of the cave)",
+          "4": "clue cell (digit is the clue value; clue cells are part of the cave)",
+          "5": "clue cell (digit is the clue value; clue cells are part of the cave)",
+          "6": "clue cell (digit is the clue value; clue cells are part of the cave)"
+        },
+        "rules": [
+          {
+            "id": "R1",
+            "text": "Shade some cells so that the unshaded cells form one single orthogonally connected region, called the cave. Every clue cell is unshaded and belongs to the cave."
+          },
+          {
+            "id": "R2",
+            "text": "All shaded cells must be connected to the edge of the grid through other shaded cells: every orthogonally connected group of shaded cells must include at least one cell on the grid boundary."
+          },
+          {
+            "id": "R3",
+            "text": "A clue value gives the total number of unshaded cells that the clue cell sees in the four orthogonal directions combined, counting itself once. In each direction, sight extends until it is blocked by a shaded cell or the edge of the grid."
+          },
+          {
+            "id": "R4",
+            "text": "The finished grid assigns every cell exactly one state, SHADED or UNSHADED, and the completed assignment must satisfy R1, R2, and R3 simultaneously. The puzzle has exactly one solution."
+          }
+        ],
+        "givens": [
+          "R1C1 CLUE 4",
+          "R1C5 CLUE 2",
+          "R1C10 CLUE 4",
+          "R2C3 CLUE 3",
+          "R2C8 CLUE 3",
+          "R3C2 CLUE 3",
+          "R4C6 CLUE 6",
+          "R5C4 CLUE 3",
+          "R5C8 CLUE 6",
+          "R6C3 CLUE 6",
+          "R6C10 CLUE 3",
+          "R7C5 CLUE 3",
+          "R7C8 CLUE 2",
+          "R8C1 CLUE 3",
+          "R8C6 CLUE 3",
+          "R9C10 CLUE 5",
+          "R10C2 CLUE 5",
+          "R10C7 CLUE 6"
+        ],
+        "state_facts": [
+          "R10C2 UNSHADED",
+          "R10C7 UNSHADED",
+          "R1C1 UNSHADED",
+          "R1C10 UNSHADED",
+          "R1C5 UNSHADED",
+          "R2C3 UNSHADED",
+          "R2C8 UNSHADED",
+          "R3C2 UNSHADED",
+          "R4C6 UNSHADED",
+          "R5C4 UNSHADED",
+          "R5C8 UNSHADED",
+          "R6C10 UNSHADED",
+          "R6C3 UNSHADED",
+          "R7C5 UNSHADED",
+          "R7C8 UNSHADED",
+          "R8C1 UNSHADED",
+          "R8C6 UNSHADED",
+          "R9C10 UNSHADED"
+        ],
+        "display": {
+          "ascii_grid": "4 . . . 2 . . . . 4\n. . 3 . . . . 3 . .\n. 3 . . . . . . . .\n. . . . . 6 . . . .\n. . . 3 . . . 6 . .\n. . 6 . . . . . . 3\n. . . . 3 . . 2 . .\n3 . . . . 3 . . . .\n. . . . . . . . . 5\n. 5 . . . . 6 . . .",
+          "annotations": []
+        }
+      },
+      "gold": {
+        "solution": {
+          "format": "LPB-Solution/1",
+          "status": "SOLVED",
+          "facts": [
+            {
+              "target": "R1C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R1C2",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R1C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R1C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R1C5",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R1C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R1C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R1C8",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R1C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R1C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C2",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R2C3",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R2C5",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R2C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R2C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R2C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C3",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R3C5",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R3C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R3C8",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R3C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R3C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C2",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R4C3",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C4",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C5",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R4C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R4C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R4C10",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R5C1",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R5C2",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R5C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R5C4",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R5C5",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R5C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R5C7",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R5C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R5C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R5C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C3",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C4",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C5",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R6C8",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R6C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R6C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R7C1",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R7C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R7C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R7C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R7C5",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R7C6",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R7C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R7C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R7C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R7C10",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R8C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R8C4",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C5",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R8C8",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R8C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R8C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R9C1",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R9C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R9C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R9C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R9C5",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R9C6",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R9C7",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R9C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R9C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R9C10",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C1",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R10C2",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C3",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R10C4",
+              "relation": "SHADED",
+              "value": null
+            },
+            {
+              "target": "R10C5",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C6",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C7",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C8",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C9",
+              "relation": "UNSHADED",
+              "value": null
+            },
+            {
+              "target": "R10C10",
+              "relation": "UNSHADED",
+              "value": null
+            }
+          ]
+        },
+        "verifier": "exact-facts/1"
+      },
+      "tags": {
+        "difficulty": "average",
+        "taxonomy": [],
+        "provenance": "original, author-constructed, never published"
+      }
+    }
+  ]
+}

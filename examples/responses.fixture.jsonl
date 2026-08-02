@@ -1,0 +1,18 @@
+# FILE PURPOSE
+#
+# These lines are deterministic model outputs for the offline fixture provider.
+# Each row is keyed by item, sample, and modality, then carries the exact raw
+# response string and normalized token counts that a live adapter would return.
+# The runner still records, parses, prices, and scores them through production
+# paths, making this file a replayable boundary test rather than a scoring stub.
+#
+# Keep responses plausible but mechanically predictable. When the example
+# dataset or response schema changes, update the matching row and end-to-end
+# expectations together. The JSONL reader intentionally skips leading `#`
+# comments; actual response rows must each remain one complete JSON object.
+{"item_id":"A-novel-binary-001-s1","sample":0,"modality":"text","response":"{\"format\":\"LPB-Closure/2\",\"status\":\"DEDUCED\",\"facts\":[{\"target\":\"R1C2\",\"relation\":\"UNSHADED\",\"value\":null,\"justification\":\"R1C1 is already the one shaded cell in row 1, so R1C2 is unshaded.\"},{\"target\":\"R2C1\",\"relation\":\"UNSHADED\",\"value\":null,\"justification\":\"R1C1 is already the one shaded cell in column 1, so R2C1 is unshaded.\"},{\"target\":\"R2C2\",\"relation\":\"SHADED\",\"value\":null,\"justification\":\"R2C1 is unshaded and row 2 requires one shaded cell, so R2C2 is shaded.\"}]}","usage":{"input_tokens":200,"output_tokens":90}}
+{"item_id":"B-cave-smoke-001-full","sample":0,"modality":"text","response":"{\"format\":\"LPB-Solution/1\",\"status\":\"SOLVED\",\"facts\":[{\"target\":\"R1C1\",\"relation\":\"UNSHADED\",\"value\":null},{\"target\":\"R1C2\",\"relation\":\"SHADED\",\"value\":null}]}","usage":{"input_tokens":160,"output_tokens":50}}
+{"item_id":"C-binary-solvable-001","sample":0,"modality":"text","response":"{\"format\":\"LPB-Diagnosis/1\",\"label\":\"SOLVABLE\",\"certificate\":{\"rule_refs\":[\"R1\"],\"fact_refs\":[\"R1C1 SHADED\"],\"witnesses\":[[\"R1C1 SHADED\",\"R1C2 UNSHADED\"]],\"summary\":\"The given fixes the only shaded cell.\"}}","usage":{"input_tokens":140,"output_tokens":55}}
+{"item_id":"C-binary-multiple-001","sample":0,"modality":"text","response":"{\"format\":\"LPB-Diagnosis/1\",\"label\":\"MULTIPLE\",\"certificate\":{\"rule_refs\":[\"R1\"],\"fact_refs\":[\"R1C1\"],\"witnesses\":[[\"R1C1 SHADED\",\"R1C2 UNSHADED\"],[\"R1C1 UNSHADED\",\"R1C2 SHADED\"]],\"summary\":\"Either cell can be shaded.\"}}","usage":{"input_tokens":130,"output_tokens":65}}
+{"item_id":"C-binary-none-001","sample":0,"modality":"text","response":"{\"format\":\"LPB-Diagnosis/1\",\"label\":\"NONE\",\"certificate\":{\"rule_refs\":[\"R1\",\"R2\"],\"fact_refs\":[\"R1C1\"],\"witnesses\":[],\"summary\":\"Equal shading gives zero or two shaded cells, conflicting with exactly one.\"}}","usage":{"input_tokens":145,"output_tokens":55}}
+{"item_id":"C-binary-contradictory-001","sample":0,"modality":"text","response":"{\"format\":\"LPB-Diagnosis/1\",\"label\":\"CONTRADICTORY\",\"certificate\":{\"rule_refs\":[\"R1\"],\"fact_refs\":[\"R1C1 SHADED\",\"R1C2 SHADED\"],\"witnesses\":[],\"summary\":\"The supplied row already has two shaded cells.\"}}","usage":{"input_tokens":145,"output_tokens":55}}
