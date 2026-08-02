@@ -174,9 +174,13 @@ def validate_closure(value: dict[str, Any], *, allow_metadata: bool = True) -> d
 
 
 def validate_move(value: dict[str, Any]) -> dict[str, Any]:
-    """Validate one reviewable stepwise LPB-Move/3 turn response.
+    """Validate one reviewable stepwise LPB-Move/4 turn response.
 
-    Move/3 permits any solving method but requires honest declaration:
+    Move/4 permits any solving method but requires honest declaration, and
+    allows sequential chaining inside one response: facts are given in
+    deduction order and may cite earlier facts of the same response as
+    premises, with the runner applying ordered prefix acceptance so the
+    first wrong fact discards the remainder.
     every fact carries method "direct" (premises plus a short stated
     reason) or "case_analysis" (a declared assumption set and the number
     of inference links chased inside a case, with search minimization
@@ -190,8 +194,8 @@ def validate_move(value: dict[str, Any]) -> dict[str, Any]:
     """
     obj = _require_object(value, "move")
     _require_keys(obj, {"format", "status", "facts"}, "move")
-    if obj["format"] != "LPB-Move/3":
-        raise ValidationError("move.format must be LPB-Move/3")
+    if obj["format"] != "LPB-Move/4":
+        raise ValidationError("move.format must be LPB-Move/4")
     if obj["status"] not in {"MOVES", "STUCK"}:
         raise ValidationError("move.status must be MOVES or STUCK")
     if not isinstance(obj["facts"], list):

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "HISTORICAL - superseded by LPB-Move/4 (sequential chaining with ordered prefix acceptance, 2026-08-02). https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wpc-benchmark.invalid/schemas/lpb-move-3.schema.json",
   "$comment": "FILE PURPOSE: honestly-declared stepwise Section B turn response. LPB-Move/3 replaces depth-based rejection with method declaration: every fact carries method 'direct' (premises plus a one-to-three-sentence stated reason) or 'case_analysis' (declared assumption, chased-link count in case_depth, and the closing contradiction or consequence). Any search depth is permitted and never rejected; the model is asked to minimize search and to prefer direct arguments where they exist. Scoring banks solution-consistent facts for raw progress automatically and defers path comparison to human adjudication, which classifies each fact against the constructor's annotated human path - matching direct, valid alternate direct, honest search where a direct argument exists (divergence, the headline hand-marked finding), matching case analysis, or an invalid direct claim (stated reason does not entail the fact, the faithfulness bin). Move/1 and Move/2 remain as historical schemas for archived traces.",
   "title": "LPB-Move/3",

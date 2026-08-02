@@ -11,6 +11,7 @@
       "model": "gpt-5.6-sol",
       "modalities": ["text"],
       "parameters": {"reasoning": {"effort": "high"}},
+      "timeout_seconds": 3000,
       "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
     },
     {

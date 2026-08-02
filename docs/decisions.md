@@ -355,3 +355,77 @@ the freeze policy rather than an improvement. Measurement for the next
 run: mean facts per accepted turn, wrong-move rate, and wall-clock per
 case against the completion-probe baseline (1.4 facts/turn, 3.8% wrong,
 92 minutes for 25 facts).
+
+## 2026-08-02 — Prompt/7 result: first complete Move/3 solve; two consequences
+
+The controlled probe rerun (identical ceilings, only prompt version and
+fact cap changed) produced the project's first complete solve under the
+declared-method protocol:
+
+- sol-default: **solved**, 37 turns, all 82 facts, 5 wrong moves (5.7% of
+  assertions), $6.59, 65 minutes, 2.22 facts per turn - against a
+  Prompt/6 baseline of 0.80 facts per turn and a stall at 9.8% progress.
+- sol-high: 3.25 facts per turn (up from 1.39) but terminated at turn 4
+  with a provider error - the HTTP read timeout. Exhaustive-sweep requests
+  at high reasoning effort take longer than the 900-second default per
+  call.
+
+Across both traces the declared method mix was roughly even (51
+case_analysis, 50 direct) with search depths concentrated at 8-18 chased
+links, so half of a completed solve arrives by declared search.
+
+Two consequences:
+
+1. **Per-request timeout raised to 3000 seconds on high-effort arms**
+   (`timeout_seconds` in completion-probe, completion-condition, and
+   frontier-subset configs). The 900-second default is a defect for arms
+   asked to sweep exhaustively at high effort, not a budget choice.
+2. **The 50/35/15 difficulty ratification rests on superseded evidence.**
+   It was justified by sol-default stalling at 9.8% and an extrapolated
+   $10-20 and four to eight hours per average-tier completion. Under
+   Prompt/7 sol-default completes an average-tier puzzle in 65 minutes for
+   $6.59. Average tier is therefore reachable, not beyond the model
+   generation, and the distribution question is reopened for author
+   decision rather than settled by necessity.
+
+Completion price of record for planning: approximately $6.59 and one hour
+per average-tier Section B puzzle, one model, generous ceilings.
+
+## 2026-08-02 — LPB-Move/4: sequential chaining within a response, ordered prefix acceptance
+
+Ratified as a defect fix, not an improvement. Trace analysis of the
+Prompt/7 solve confirmed that facts within a bundled turn were strictly
+independent: across fifteen multi-fact turns, zero facts cited an earlier
+fact of the same response as a premise. That is the independence rule
+working as written - and the rule is the defect. Human solvers, and the
+constructor-annotated human paths this benchmark compares against, work
+sequentially: each mark constrains the grid and shortens the next
+deduction. Requiring every fact in a response to derive from the
+turn-start state forces models to reach with deep search what a short
+chain would reach directly, which inflates declared case depths and
+therefore inflates DIVERGENT_SEARCH - the headline divergence metric
+becomes partly a measurement of the protocol rather than of the model.
+An earlier analysis comparing search rates in single-fact turns (65%)
+against multi-fact turns (47%) was cited as evidence against this; it
+tests the wrong counterfactual, since no run had ever been permitted to
+chain, and is withdrawn as support.
+
+Move/4 therefore permits sequential chaining inside one response: facts
+are listed in deduction order and may cite earlier facts of the same
+response as premises. The runner applies **ordered prefix acceptance** -
+facts are processed in order, each accepted fact joins the working state
+immediately, and the first wrong fact ends the response, with every
+subsequent fact discarded unscored and reported as `discarded_moves`.
+Discards are never counted as errors, since a fact whose premises were
+invalidated was not fairly evaluated. Wrong facts still never enter the
+working state, so the safety property that made bundling sound is
+preserved.
+
+Prompt version LPB-Prompt/8; schema lpb-move-4.schema.json, with Move/3
+retained as historical. Measurement for the next run against the Prompt/7
+solve baseline (sol-default: 37 turns, 2.22 facts/turn, 51% of facts
+declared as case analysis with depths 8-18, one wrong search, $6.59, 65
+minutes): expected direction is fewer turns, higher facts per turn,
+materially lower declared case depth, and a lower case-analysis share.
+If declared depth does not fall, the deep searches are genuine and the
+independence rule was not their cause.

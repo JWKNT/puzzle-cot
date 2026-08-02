@@ -11,7 +11,7 @@ include the execution mode so stepwise and single-shot traces never collide.
 Two execution lifecycles exist. Single-shot sends one stimulus per case and
 records one response. Stepwise (Section B only, ``run.section_b_mode``) is a
 bounded loop of stateless single-turn calls: each turn re-renders the working
-state with previously accepted moves appended, requires LPB-Move/3 declared-method
+state with previously accepted moves appended, requires LPB-Move/4 declared-method
 proof artifacts (premises and justification, plus assumption and case_depth
 for declared search) and
 justifications, scores proposed moves against the unique solution (accepted /
@@ -107,7 +107,7 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
     rate_limit_retries = run.setdefault("rate_limit_retries", 4)
     if not isinstance(rate_limit_retries, int) or rate_limit_retries < 0:
         raise ValidationError("run.rate_limit_retries must be a non-negative integer")
-    run.setdefault("prompt_version", "LPB-Prompt/7")
+    run.setdefault("prompt_version", "LPB-Prompt/8")
     mode = run.setdefault("section_b_mode", "single_shot")
     if mode not in {"single_shot", "stepwise"}:
         raise ValidationError("run.section_b_mode must be single_shot or stepwise")
@@ -376,7 +376,7 @@ async def run_evaluation(
     # available move set, not a canonical path. Each turn is a fresh,
     # stateless single-turn call: the working state is re-rendered with all
     # previously accepted moves appended to ESTABLISHED FACTS, which keeps
-    # every turn reproducible from the trace alone. LPB-Move/3 makes each
+    # every turn reproducible from the trace alone. LPB-Move/4 makes each
     # proposed fact carry premises and a justification, but the runner does not
     # trust a model to self-certify depth. A move is accepted for *raw state
     # advancement* when it matches a fact of the unique solution, rejected as
@@ -406,6 +406,7 @@ async def run_evaluation(
         accepted: set[str] = set()
         wrong = 0
         neutral = 0
+        discarded = 0
         # A model may restate a clue-cell consequence, supplied state fact, or
         # a move accepted on an earlier turn. Those proposals are useful
         # diagnostics, but they are depth 0 at the current turn: they must not
@@ -494,9 +495,27 @@ async def run_evaluation(
             turn_wrong: list[str] = []
             turn_neutral: list[str] = []
             turn_redundant: list[str] = []
+            # ORDERED PREFIX ACCEPTANCE (LPB-Move/4)
+            #
+            # Facts within a response may cite earlier facts of the same
+            # response as premises, so they are processed in the order given
+            # and each accepted fact joins the working state immediately -
+            # the sequential structure human solvers use, where each mark
+            # constrains the grid and shortens the next deduction. The
+            # safety consequence is that a wrong fact invalidates the
+            # premises of everything after it, so the first wrong fact ends
+            # acceptance for the response: it is recorded as wrong and all
+            # remaining facts are discarded unscored rather than banked.
+            # Discarded facts are reported separately and never counted as
+            # errors, since the model was not given a fair chance at them.
+            discarded_here: list[str] = []
+            halted = False
             for row in move["facts"]:
                 fact = AtomicFact.from_dict(row)
                 key = fact.key()
+                if halted:
+                    discarded_here.append(key)
+                    continue
                 if key in solution:
                     if key in remaining and key not in accepted:
                         accepted.add(key)
@@ -508,15 +527,18 @@ async def run_evaluation(
                 elif any(fact.contradicts(gold) for gold in solution.values()):
                     wrong += 1
                     turn_wrong.append(key)
+                    halted = True
                 else:
                     neutral += 1
                     turn_neutral.append(key)
+            discarded += len(discarded_here)
             turn.update(
                 move=move,
                 accepted=turn_accepted,
                 wrong=turn_wrong,
                 neutral=turn_neutral,
                 redundant=turn_redundant,
+                discarded=discarded_here,
             )
             stalled_turns = 0 if turn_accepted else stalled_turns + 1
             turn["consecutive_stalled_turns"] = stalled_turns
@@ -557,7 +579,7 @@ async def run_evaluation(
         if record["status"] == "ok":
             record["parsed_response"] = {
                 "format": "LPB-Stepwise/1",
-                "move_format": "LPB-Move/3",
+                "move_format": "LPB-Move/4",
                 "solved": solved,
                 "progress": progress,
                 "terminal": terminal,
@@ -567,6 +589,7 @@ async def run_evaluation(
                 "wrong_moves": wrong,
                 "neutral_moves": neutral,
                 "redundant_moves": redundant,
+                "discarded_moves": discarded,
                 "expected_moves": len(remaining),
                 "consecutive_stalled_turns": stalled_turns,
                 "budget_limited": terminal in {"cost_budget", "time_budget", "max_turns"},

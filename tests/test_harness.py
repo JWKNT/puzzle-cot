@@ -89,7 +89,7 @@ class FactTests(unittest.TestCase):
                 '[{"target":"R1C1","relation":"UNSHADED","value":null}]}'
             )
         parsed = parse_move(
-            '{"format":"LPB-Move/3","status":"MOVES","facts":['
+            '{"format":"LPB-Move/4","status":"MOVES","facts":['
             '{"target":"R1C1","relation":"UNSHADED","value":null,'
             '"premises":["R1","R1C1 CLUE=1"],'
             '"justification":"Rule R1 makes every clue cell unshaded."}]}'
@@ -249,7 +249,7 @@ class ReviewEditTests(unittest.TestCase):
                 "turn": 0,
                 "response": json.dumps(
                     {
-                        "format": "LPB-Move/3",
+                        "format": "LPB-Move/4",
                         "status": "MOVES",
                         "facts": [
                             {
@@ -269,7 +269,7 @@ class ReviewEditTests(unittest.TestCase):
                 "turn": 1,
                 "response": json.dumps(
                     {
-                        "format": "LPB-Move/3",
+                        "format": "LPB-Move/4",
                         "status": "MOVES",
                         "facts": [
                             {
@@ -383,7 +383,7 @@ class ReviewEditTests(unittest.TestCase):
         self.assertIn("up to 7 facts", task_for_section("B", stepwise=True, max_facts=7))
         response = json.dumps(
             {
-                "format": "LPB-Move/3",
+                "format": "LPB-Move/4",
                 "status": "MOVES",
                 "facts": [
                     {
@@ -681,7 +681,7 @@ class MoveThreeTests(unittest.TestCase):
 
         move = validate_move(
             {
-                "format": "LPB-Move/3",
+                "format": "LPB-Move/4",
                 "status": "MOVES",
                 "facts": [
                     {
@@ -710,10 +710,10 @@ class MoveThreeTests(unittest.TestCase):
             "method": "case_analysis", "premises": ["R1"], "justification": "search",
         }
         with self.assertRaises(ValidationError):
-            validate_move({"format": "LPB-Move/3", "status": "MOVES", "facts": [dict(base)]})
+            validate_move({"format": "LPB-Move/4", "status": "MOVES", "facts": [dict(base)]})
         with self.assertRaises(ValidationError):
             validate_move(
-                {"format": "LPB-Move/3", "status": "MOVES",
+                {"format": "LPB-Move/4", "status": "MOVES",
                  "facts": [dict(base, assumption="R1C2 UNSHADED", case_depth=0)]}
             )
 
@@ -1080,3 +1080,55 @@ class BatchingPromptTests(unittest.TestCase):
         )
         self.assertEqual(config["run"]["stepwise"]["max_facts_per_turn"], 20)
         self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/7")
+
+
+class SequentialChainingTests(unittest.TestCase):
+    """Move/4: facts are processed in order so a chain can build within one
+    response, and the first wrong fact discards the remainder unscored
+    rather than counting them as errors."""
+
+    def test_prompt_requests_ordered_chaining(self) -> None:
+        from puzzle_cot.prompts import task_for_section
+
+        task = task_for_section("B", stepwise=True, max_facts=20)
+        self.assertIn("LPB-Move/4", task)
+        self.assertIn("in the order you deduce them", task)
+        self.assertIn("discarded unscored", task)
+        self.assertNotIn("without using another fact from the same response", task)
+
+    def test_wrong_fact_discards_the_remainder(self) -> None:
+        items = [row for row in load_dataset(DATASET) if row["section"] == "B"]
+        solution = items[0]["gold"]["solution"]["facts"]
+        good, later = solution[0], solution[1]
+        wrong = dict(later)
+        wrong["relation"] = "SHADED" if later["relation"] == "UNSHADED" else "UNSHADED"
+        rows = [
+            {
+                "item_id": items[0]["item_id"], "sample": 0, "modality": "text", "turn": 0,
+                "response": json.dumps({
+                    "format": "LPB-Move/4", "status": "MOVES",
+                    "facts": [
+                        dict(good, method="direct", premises=["R1"], justification="first."),
+                        dict(wrong, method="direct", premises=["R1"], justification="wrong one."),
+                        dict(later, method="direct", premises=["R1"], justification="never reached."),
+                    ],
+                }),
+                "usage": {"input_tokens": 10, "output_tokens": 10},
+            }
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            fixtures = Path(temporary) / "chain.jsonl"
+            write_jsonl(fixtures, rows)
+            config = validate_run_config({
+                "models": [{"id": "fixture-model", "provider": "fixture",
+                            "responses": str(fixtures), "modalities": ["text"]}],
+                "run": {"modalities": ["text"], "samples": 1, "retries": 0,
+                        "sections": ["B"], "splits": ["pilot"], "section_b_mode": "stepwise"},
+            })
+            asyncio.run(run_evaluation(items, config, temporary))
+            trace = read_jsonl(Path(temporary) / "results.jsonl")[0]
+            parsed = trace["parsed_response"]
+            self.assertEqual(parsed["wrong_moves"], 1)
+            self.assertEqual(parsed["discarded_moves"], 1)
+            self.assertEqual(parsed["accepted_moves"], 1)
+            self.assertEqual(len(trace["turns"][0]["discarded"]), 1)

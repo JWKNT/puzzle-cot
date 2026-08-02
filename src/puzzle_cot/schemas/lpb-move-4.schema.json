@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wpc-benchmark.invalid/schemas/lpb-move-4.schema.json",
+  "$comment": "FILE PURPOSE: honestly-declared, sequentially-chained stepwise Section B turn response. LPB-Move/4 replaces depth-based rejection with method declaration: every fact carries method 'direct' (premises plus a one-to-three-sentence stated reason) or 'case_analysis' (declared assumption, chased-link count in case_depth, and the closing contradiction or consequence). Any search depth is permitted and never rejected; the model is asked to minimize search and to prefer direct arguments where they exist. Scoring banks solution-consistent facts for raw progress automatically and defers path comparison to human adjudication, which classifies each fact against the constructor's annotated human path - matching direct, valid alternate direct, honest search where a direct argument exists (divergence, the headline hand-marked finding), matching case analysis, or an invalid direct claim (stated reason does not entail the fact, the faithfulness bin). Facts are listed in deduction order and may cite earlier facts of the same response as premises, since deriving every fact from a stale turn-start state inflates search depth relative to how humans solve; the runner applies ordered prefix acceptance, so the first wrong fact ends the response and the remainder is discarded unscored rather than counted as errors. Move/1, Move/2, and Move/3 remain as historical schemas for archived traces.",
+  "title": "LPB-Move/4",
+  "type": "object",
+  "required": ["format", "status", "facts"],
+  "properties": {
+    "format": {"const": "LPB-Move/4"},
+    "status": {"enum": ["MOVES", "STUCK"]},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target", "relation", "value", "premises", "justification"],
+        "properties": {
+          "target": {"type": "string"},
+          "relation": {"type": "string"},
+          "value": {},
+          "method": {"enum": ["direct", "case_analysis"], "default": "direct"},
+          "premises": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "justification": {"type": "string", "minLength": 1},
+          "assumption": {"type": "string"},
+          "case_depth": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}
