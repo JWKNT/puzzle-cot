@@ -7,7 +7,7 @@ in assertion order - turn by turn for stepwise runs, with each fact's outcome
 tag (accepted / wrong / neutral / redundant), declared method, assumption and
 chased-link count for declared search, wrapped justification, and premises.
 An optional grid view overlays deduced facts on the item's authored grid
-(shaded '#', deduced-unshaded '·', clue digits kept, undetermined '.'),
+(shaded '#', deduced-unshaded 'o', clue digits kept, undetermined '.'),
 either as a final snapshot or after every turn, because constructors read
 positions, not coordinate lists.
 
@@ -28,6 +28,16 @@ import textwrap
 from typing import Any
 
 TAG_COLORS = {"accepted": "32", "wrong": "1;31", "neutral": "33", "redundant": "2", "asserted": "0"}
+# Grid glyphs. Deduced-unshaded is "o" rather than a middle dot because a
+# middle dot is visually indistinguishable from the authored "." at terminal
+# font sizes, which made deduced-unshaded cells effectively invisible; "o"
+# also matches the open-cell convention solvers use on paper. Colors apply
+# only when the caller enables them; the glyphs alone carry the meaning.
+GLYPH_SHADED = "#"
+GLYPH_UNSHADED = "o"
+GLYPH_UNKNOWN = "."
+CELL_COLORS = {GLYPH_SHADED: "1;37;40", GLYPH_UNSHADED: "1;32", GLYPH_UNKNOWN: "2"}
+GRID_LEGEND = f"{GLYPH_SHADED} shaded   {GLYPH_UNSHADED} unshaded   {GLYPH_UNKNOWN} undetermined   digits = clues"
 TERMINAL_COLORS = {"solved": "1;32", "stuck": "1;33", "stalled": "33", "cost_budget": "36",
                    "time_budget": "36", "turn_budget": "36", "provider_error": "31", "format_error": "31"}
 
@@ -94,12 +104,34 @@ def _fact_key(fact: dict[str, Any]) -> str:
     return f"{fact.get('target')}|{fact.get('relation')}|{'null' if value is None else value}"
 
 
+def colorize_grid(grid: str, paint: Painter) -> str:
+    """Color a rendered grid per character; a no-op when color is disabled.
+
+    Shared by the trace path view and the dataset puzzle view so a cell looks
+    the same wherever it appears. Coloring happens after layout, so column
+    alignment is always computed on uncolored text.
+    """
+    if not paint.enabled:
+        return grid
+    out = []
+    for character in grid:
+        if character in CELL_COLORS:
+            out.append(paint.paint(CELL_COLORS[character], character))
+        elif character.isdigit():
+            out.append(paint.paint("1;36", character))
+        else:
+            out.append(character)
+    return "".join(out)
+
+
 def build_grid(item_state: dict[str, Any], facts: dict[str, str]) -> str:
     """Overlay deduced cell states on the authored ascii grid.
 
     ``facts`` maps 'RxCy' -> 'SHADED'/'UNSHADED'. Shaded renders '#',
-    deduced-unshaded '\u00b7', authored clue digits stay as themselves, and
-    untouched cells keep the authored '.' so open territory is visible.
+    deduced-unshaded GLYPH_UNSHADED, authored clue digits stay as themselves, and
+    untouched cells keep GLYPH_UNKNOWN so open territory stays visible. A clue
+    cell is unshaded by rule, so an UNSHADED fact there adds nothing and the
+    digit is preserved.
     """
     rows = []
     for row_index, line in enumerate(item_state["display"]["ascii_grid"].split("\n"), 1):
@@ -108,13 +140,27 @@ def build_grid(item_state: dict[str, Any], facts: dict[str, str]) -> str:
         for col_index, cell in enumerate(cells, 1):
             state = facts.get(f"R{row_index}C{col_index}")
             if state == "SHADED":
-                rendered.append("#")
-            elif state == "UNSHADED" and cell == ".":
-                rendered.append("\u00b7")
+                rendered.append(GLYPH_SHADED)
+            elif state == "UNSHADED" and cell == GLYPH_UNKNOWN:
+                rendered.append(GLYPH_UNSHADED)
             else:
                 rendered.append(cell)
         rows.append(" ".join(rendered))
     return "\n".join(rows)
+
+
+def _grid_block(
+    state: dict[str, Any], cell_states: dict[str, str], paint: Painter, *, legend: bool = True
+) -> list[str]:
+    """Indented, colored grid rows, optionally followed by the glyph legend.
+
+    Per-turn grids omit the legend to avoid repeating it on every turn; the
+    final position carries it so a pasted excerpt is self-documenting.
+    """
+    lines = ["    " + colorize_grid(row, paint) for row in build_grid(state, cell_states).split("\n")]
+    if legend:
+        lines.append(paint.dim("    " + GRID_LEGEND))
+    return lines
 
 
 def format_case_path(
@@ -178,11 +224,11 @@ def format_case_path(
                     cell_states[str(fact.get("target"))] = str(fact.get("relation"))
             if grid == "turns" and item is not None:
                 lines.append("")
-                lines.extend("    " + row for row in build_grid(item["state"], cell_states).split("\n"))
+                lines.extend(_grid_block(item["state"], cell_states, paint, legend=False))
         if grid in {"final", "turns"} and item is not None:
             lines.append("")
             lines.append(paint.bold("final position:"))
-            lines.extend("    " + row for row in build_grid(item["state"], cell_states).split("\n"))
+            lines.extend(_grid_block(item["state"], cell_states, paint))
         return "\n".join(lines)
 
     fmt = parsed.get("format", "?")
@@ -204,7 +250,7 @@ def format_case_path(
         if grid in {"final", "turns"} and item is not None:
             lines.append("")
             lines.append(paint.bold("asserted position:"))
-            lines.extend("    " + row for row in build_grid(item["state"], cell_states).split("\n"))
+            lines.extend(_grid_block(item["state"], cell_states, paint))
     elif fmt.startswith("LPB-Diagnosis"):
         certificate = parsed.get("certificate", {})
         lines.append("label: " + paint.bold(str(parsed.get("label"))))

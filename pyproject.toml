@@ -22,7 +22,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "puzzle-cot"
-version = "0.6.2"
+version = "0.6.3"
 description = "Reproducible evaluation harness for the WPC Deductive Reasoning Benchmark"
 readme = "README.md"
 requires-python = ">=3.11"

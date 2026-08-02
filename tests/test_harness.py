@@ -886,7 +886,7 @@ class QualityOfLifeTests(unittest.TestCase):
         state = {"display": {"ascii_grid": "2 . .\n. . .\n. . 1"}}
         grid = build_grid(state, {"R1C2": "SHADED", "R2C1": "UNSHADED"})
         self.assertEqual(grid.split("\n")[0], "2 # .")
-        self.assertEqual(grid.split("\n")[1], "\u00b7 . .")
+        self.assertEqual(grid.split("\\n")[1], "o . .")
         self.assertEqual(grid.split("\n")[2], ". . 1")
 
     def test_cost_table_flags_missing_pricing(self) -> None:
@@ -1019,3 +1019,36 @@ class PuzzleViewTests(unittest.TestCase):
         section_c = next((row for row in items if row["section"] == "C"), None)
         if section_c is not None:
             self.assertIn("gold diagnosis", format_item(section_c, view="solution", color=False))
+
+
+class GridGlyphTests(unittest.TestCase):
+    """Deduced-unshaded cells must be visually distinct from undetermined
+    ones (a middle dot was indistinguishable from '.' at terminal font
+    sizes), and both viewers must share one glyph vocabulary."""
+
+    def test_unshaded_glyph_differs_from_unknown(self) -> None:
+        from puzzle_cot.pathview import GLYPH_SHADED, GLYPH_UNKNOWN, GLYPH_UNSHADED
+
+        self.assertNotEqual(GLYPH_UNSHADED, GLYPH_UNKNOWN)
+        self.assertNotEqual(GLYPH_UNSHADED, GLYPH_SHADED)
+        self.assertEqual(len({GLYPH_SHADED, GLYPH_UNSHADED, GLYPH_UNKNOWN}), 3)
+
+    def test_both_viewers_use_the_same_glyphs(self) -> None:
+        from puzzle_cot import pathview, puzzleview
+        from puzzle_cot.pathview import GLYPH_UNSHADED
+
+        self.assertIs(puzzleview.colorize_grid, pathview.colorize_grid)
+        state = {"display": {"ascii_grid": "1 .\n. ."}}
+        grid = pathview.build_grid(state, {"R2C1": "UNSHADED", "R2C2": "SHADED"})
+        self.assertEqual(grid.split("\n")[1], f"{GLYPH_UNSHADED} #")
+
+    def test_final_position_block_carries_legend(self) -> None:
+        from puzzle_cot.pathview import GRID_LEGEND, Painter, _grid_block
+
+        state = {"display": {"ascii_grid": "1 .\n. ."}}
+        with_legend = _grid_block(state, {"R2C2": "SHADED"}, Painter(False))
+        self.assertTrue(with_legend[-1].strip().startswith("#"))
+        self.assertIn("unshaded", with_legend[-1])
+        without = _grid_block(state, {"R2C2": "SHADED"}, Painter(False), legend=False)
+        self.assertEqual(len(without), 2)
+        self.assertNotIn(GRID_LEGEND, "\n".join(without))

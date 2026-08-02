@@ -120,7 +120,7 @@ JSON-on-stdout) and is the recommended first stop before adjudicating a case.
 
 Renders the item as a model receives it, the constructor gold, or both side
 by side, with a metadata header (section, family, ruleset, split, difficulty,
-taxonomy, provenance). Grid glyphs match the path viewer: `#` shaded, `·`
+taxonomy, provenance). Grid glyphs match the path viewer: `#` shaded, `o`
 unshaded, clue digits preserved, `.` untouched; clue digits are cyan and
 shading is highlighted on a TTY (`--no-color` or NO_COLOR disables).
 `--rules` appends rule text and legend. Section A `--solution` shows the
@@ -132,7 +132,7 @@ On a TTY it colors outcome tags (green accepted, red wrong), bolds fact
 heads, highlights declared case_analysis in magenta, and wraps
 justifications; NO_COLOR or --no-color disables color, and piped output is
 always plain. Add --dataset <dir> with --grid final (or --grid turns) to
-overlay deduced facts on the authored grid: # shaded, · deduced unshaded,
+overlay deduced facts on the authored grid: # shaded, o deduced unshaded,
 clue digits kept, untouched cells stay ".". --width sets the wrap column.
 
 Two more report/review tools:

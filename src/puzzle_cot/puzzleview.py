@@ -16,7 +16,7 @@ solution grid to draw.
 
 Grid semantics are shared with pathview.build_grid rather than reimplemented,
 so a cell renders identically whether it came from a model trace or from
-gold: '#' shaded, '\u00b7' deduced or solved unshaded, authored clue digits
+gold: '#' shaded, 'o' deduced or solved unshaded, authored clue digits
 preserved, '.' untouched. Color is opt-in and applied per character after
 layout, so plain output is byte-identical to the colored version minus escape
 codes, and side-by-side alignment is computed on the uncolored text. This is a
@@ -28,23 +28,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .pathview import Painter, build_grid
-
-CELL_COLORS = {"#": "1;30;47", "\u00b7": "32", ".": "2"}
-
-
-def _colorize_grid(grid: str, paint: Painter) -> str:
-    if not paint.enabled:
-        return grid
-    out = []
-    for character in grid:
-        if character in CELL_COLORS:
-            out.append(paint.paint(CELL_COLORS[character], character))
-        elif character.isdigit():
-            out.append(paint.paint("1;36", character))
-        else:
-            out.append(character)
-    return "".join(out)
+from .pathview import GRID_LEGEND, Painter, build_grid, colorize_grid
 
 
 def _facts_to_cells(facts: list[dict[str, Any]]) -> dict[str, str]:
@@ -135,13 +119,15 @@ def format_item(
     puzzle_grid = build_grid(state, established)
 
     if view == "puzzle":
-        lines.append(_colorize_grid(puzzle_grid, paint))
+        lines.append(colorize_grid(puzzle_grid, paint))
+        lines.append(paint.dim(GRID_LEGEND))
         return "\n".join(lines)
 
     if item.get("section") == "C":
         diagnosis = item.get("gold", {}).get("diagnosis", {})
         certificate = diagnosis.get("certificate", {})
-        lines.append(_colorize_grid(puzzle_grid, paint))
+        lines.append(colorize_grid(puzzle_grid, paint))
+        lines.append(paint.dim(GRID_LEGEND))
         lines.append("")
         lines.append(paint.bold("gold diagnosis: ") + str(diagnosis.get("label")))
         if certificate.get("summary"):
@@ -150,7 +136,7 @@ def format_item(
 
     cells, label = _gold_cells(item, "full" if view == "full" else "closure")
     if not cells:
-        lines.append(_colorize_grid(puzzle_grid, paint))
+        lines.append(colorize_grid(puzzle_grid, paint))
         lines.append("")
         lines.append(paint.dim(f"(no {label} cells recorded for this item)"))
         return "\n".join(lines)
@@ -158,11 +144,13 @@ def format_item(
 
     if view == "both":
         for row in _side_by_side(puzzle_grid, gold_grid, "puzzle", label):
-            lines.append(_colorize_grid(row, paint))
+            lines.append(colorize_grid(row, paint))
+        lines.append(paint.dim(GRID_LEGEND))
         return "\n".join(lines)
 
     lines.append(paint.bold(label))
-    lines.append(_colorize_grid(gold_grid, paint))
+    lines.append(colorize_grid(gold_grid, paint))
+    lines.append(paint.dim(GRID_LEGEND))
     return "\n".join(lines)
 
 
