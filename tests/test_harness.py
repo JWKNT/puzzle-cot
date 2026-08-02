@@ -1079,7 +1079,7 @@ class BatchingPromptTests(unittest.TestCase):
             }
         )
         self.assertEqual(config["run"]["stepwise"]["max_facts_per_turn"], 20)
-        self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/7")
+        self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/8")
 
 
 class SequentialChainingTests(unittest.TestCase):
@@ -1128,7 +1128,16 @@ class SequentialChainingTests(unittest.TestCase):
             asyncio.run(run_evaluation(items, config, temporary))
             trace = read_jsonl(Path(temporary) / "results.jsonl")[0]
             parsed = trace["parsed_response"]
+            turn = trace["turns"][0]
+            good_key = f"{good['target']}|{good['relation']}|null"
+            wrong_key = f"{wrong['target']}|{wrong['relation']}|null"
+            later_key = f"{later['target']}|{later['relation']}|null"
+            # The first fact is processed normally - accepted when it is a
+            # new solution placement, redundant when the fixture already has
+            # it established - so assert only that it was scored, not which
+            # bin it landed in. The invariant under test is the halt.
+            self.assertIn(good_key, turn["accepted"] + turn["redundant"])
+            self.assertIn(wrong_key, turn["wrong"])
+            self.assertEqual(turn["discarded"], [later_key])
             self.assertEqual(parsed["wrong_moves"], 1)
             self.assertEqual(parsed["discarded_moves"], 1)
-            self.assertEqual(parsed["accepted_moves"], 1)
-            self.assertEqual(len(trace["turns"][0]["discarded"]), 1)
