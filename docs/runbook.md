@@ -200,3 +200,29 @@ puzzle for the core set; Section C certificates for the core set; Bin-3
 closure decisions always processed for all models. Reviewed and unreviewed
 strata must be labeled in any reported table. Entry deductions are identified during review. Stepwise review uses Move/3 path-comparison verdicts (MATCH_HUMAN_DIRECT / ALTERNATE_DIRECT / MATCH_HUMAN_CASE / DIVERGENT_SEARCH / INVALID_DIRECT_CLAIM); divergence is a recorded finding, never a voided fact. There is no break-in
 pre-annotation.
+
+## Difficulty tiers and the completion condition (decision log 2026-08-02)
+
+Section B puzzles carry `tags.difficulty` of `easy`, `average`, or
+`average-plus`, targeted at a 50/35/15 distribution per genre. Tiers are
+calibrated to competitive human solvers, not to models: pilot evidence
+places the average tier beyond current frontier models at any affordable
+budget, so the easy tier is where solve rates and endgame traces come from.
+Author easy items to be completable by a frontier model in roughly ten to
+twenty stepwise turns.
+
+Two stepwise conditions run per campaign:
+
+```bash
+# comparable across-dataset measure: $1 / 15 turns / 15 min per case
+./pc pipeline --dataset dataset --config configs/pilot-stepwise.json --output runs/<n>-budgeted
+
+# completion condition: easy-tier subset only, time-generous ceilings
+./pc pipeline --dataset dataset-easy --config configs/completion-condition.json --output runs/<n>-completion
+```
+
+Reading terminals: `solved` is a completion; `stalled` means the model
+exhausted its own ideas with budget remaining (a capability wall);
+`cost_budget` / `time_budget` / `turn_budget` are censoring and must be
+reported as such, never as stuck-claims. The distinction is what makes
+budgeted progress interpretable, so quote it alongside any progress figure.

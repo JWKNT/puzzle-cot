@@ -24,8 +24,3 @@ runs/
 .env
 # Consider ignoring solutions for future private-split puzzles, e.g.:
 # solutions/private/
-# Calibration run archives: bulky traces, not release artifacts
-runs-archive/
-# Private holdout: gold that must never reach a public corpus
-dataset/private/
-solutions/private/

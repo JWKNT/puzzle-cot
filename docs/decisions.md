@@ -285,3 +285,42 @@ the frozen operating parameters (protocols, deliberation budgets,
 sampling, adjudication policy) are stated in the spec's closing section.
 Changes to the frozen protocol henceforth require a demonstrated defect,
 a dated entry here, and a version bump.
+
+## 2026-08-02 — Completion probe: difficulty distribution shifted to 50/35/15; completion condition scoped and time-bound
+
+The completion probe (B-cave-001, average tier, both Sol arms, one sample,
+$12 / 60-turn / 90-minute ceilings) settled whether the standard $1 budget
+was hiding capability. It was not, and the two arms failed differently:
+
+- sol-default terminated **stalled** at 9.8% progress having spent $1.03 of
+  $12 - it exhausted its own ideas with 91% of the budget unused, and its
+  wrong-move rate was 27%.
+- sol-high terminated at the **time** ceiling at 30.5% progress having spent
+  $3.36 of $12 in 92 minutes, still progressing, wrong-move rate 3.8%, with
+  declared case-analysis depths of 14-18 links dominating the late game.
+
+Three consequences, ratified:
+
+1. **Difficulty distribution 40/40/20 -> 50/35/15** (easy / average /
+   average-plus), and "easy" is to be authored materially easier than
+   previously assumed: the target is a puzzle a frontier model can plausibly
+   complete in ten to twenty turns. Rationale: extrapolating sol-high gives
+   roughly 4-8 hours and $10-20 per completed average-tier puzzle, which is
+   unaffordable across the dataset, while sol-default cannot complete an
+   average-tier puzzle at any budget. Without a substantial easy tier the
+   campaign yields no solve rates and no endgame traces.
+2. **Tiers are human-calibrated, not model-calibrated**, and the spec and
+   any writeup must say so plainly: "average" means average for a
+   competitive human solver, which pilot evidence places beyond current
+   frontier models.
+3. **Completion condition scoped**: five to ten easy-tier puzzles, core
+   models, one sample, with time-generous rather than cost-generous
+   ceilings, since wall-clock rather than dollars binds high-effort arms.
+   Its purpose is to establish the completion frontier and supply endgame
+   traces; budgeted cases remain the comparable across-dataset measure.
+
+Analysis note recorded for the campaign: wrong-move rate by declared method
+and case depth is computable from data already collected, and the probe's
+single wrong fact arrived via a nine-link declared search, suggesting deep
+search as the error locus. This is an analysis addition, not a protocol
+change, and requires no version bump.

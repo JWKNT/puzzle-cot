@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "FILE PURPOSE: the ratified completion condition (decision log 2026-08-02) - the campaign run that establishes whether models finish puzzles and supplies the endgame traces budgeted cases cannot reach.",
+    "Scope: easy-tier puzzles only, five to ten of them (point --dataset at an easy-tier subset directory, or filter by split), core models, one sample. Ceilings are time-generous rather than cost-generous because the completion probe showed wall-clock, not dollars, binds high-effort arms: sol-high spent only $3.36 of a $12 allowance across 92 minutes while still progressing, and sol-default stalled at $1.03 of $12 with its ideas exhausted.",
+    "Terminals carry the interpretation: solved is a completion, stalled is a genuine capability wall with budget remaining, and time_budget or cost_budget is censoring. Budgeted runs (configs/pilot-stepwise.json) remain the comparable across-dataset measure; this condition is deliberately small and is never the default."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-high",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "parameters": {"reasoning": {"effort": "high"}},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "opus-default",
+      "provider": "anthropic",
+      "model": "claude-opus-5",
+      "modalities": ["text"],
+      "parameters": {"max_tokens": 32000},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 25.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 1,
+    "concurrency": 3,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 12,
+      "max_stalled_turns": 3,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 8.0,
+      "max_elapsed_seconds_per_case": 14400
+    }
+  }
+}
