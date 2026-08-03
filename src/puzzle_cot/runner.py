@@ -107,7 +107,7 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
     rate_limit_retries = run.setdefault("rate_limit_retries", 4)
     if not isinstance(rate_limit_retries, int) or rate_limit_retries < 0:
         raise ValidationError("run.rate_limit_retries must be a non-negative integer")
-    run.setdefault("prompt_version", "LPB-Prompt/8")
+    run.setdefault("prompt_version", "LPB-Prompt/9")
     mode = run.setdefault("section_b_mode", "single_shot")
     if mode not in {"single_shot", "stepwise"}:
         raise ValidationError("run.section_b_mode must be single_shot or stepwise")
@@ -142,6 +142,34 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
                 raise ValidationError(
                     "run.stepwise.max_cost_usd_per_case requires input/output pricing for every model"
                 )
+    # Difficulty-scaled ceilings. Puzzles carry an integer difficulty of 1-10
+    # (constructor-assigned, human-calibrated), and a fixed per-case ceiling
+    # is wrong at both ends: it wastes budget on trivial puzzles and censors
+    # hard ones before they can finish. When a scale factor is set, the
+    # effective ceiling for a case is difficulty x factor, and the flat
+    # max_* values act as absolute caps. Empirical anchor: a difficulty-4
+    # Cave completed twice at $4.68 and $5.78, so 1.5 dollars per difficulty
+    # point clears its most expensive solve with margin.
+    for key, default in (
+        ("cost_usd_per_difficulty", None),
+        ("seconds_per_difficulty", None),
+        ("turns_per_difficulty", None),
+    ):
+        value = stepwise.setdefault(key, default)
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0
+        ):
+            raise ValidationError(f"run.stepwise.{key} must be null or a positive number")
+    if stepwise["cost_usd_per_difficulty"] is not None:
+        for model in config["models"]:
+            pricing = model.get("pricing")
+            if not isinstance(pricing, dict) or not all(
+                isinstance(pricing.get(key), (int, float))
+                for key in ("input_per_million", "output_per_million")
+            ):
+                raise ValidationError(
+                    "run.stepwise.cost_usd_per_difficulty requires input/output pricing for every model"
+                )
     seed = run.setdefault("seed", 0)
     if not isinstance(seed, int):
         raise ValidationError("run.seed must be an integer")
@@ -172,6 +200,36 @@ def expand_cases(items: list[dict[str, Any]], config: dict[str, Any]) -> list[Ca
                     mode = run["section_b_mode"] if item["section"] == "B" else "single_shot"
                     cases.append(Case(item=item, client_id=model["id"], modality=modality, sample=sample, mode=mode))
     return cases
+
+
+def _case_ceilings(item: dict[str, Any], stepwise_config: dict[str, Any]) -> dict[str, Any]:
+    """Resolve this case's ceilings from item difficulty.
+
+    Returns the effective cost, elapsed, and turn ceilings. A scale
+    factor produces difficulty x factor; the flat max_* values remain
+    absolute caps, so a scaled ceiling never exceeds them. Items without
+    a numeric difficulty fall back to the flat values unchanged.
+    """
+    difficulty = item.get("tags", {}).get("difficulty")
+    scaled: dict[str, Any] = {
+        "cost": stepwise_config["max_cost_usd_per_case"],
+        "seconds": stepwise_config["max_elapsed_seconds_per_case"],
+        "turns": stepwise_config["max_turns"],
+    }
+    if not isinstance(difficulty, int) or isinstance(difficulty, bool):
+        return scaled
+    cost_factor = stepwise_config.get("cost_usd_per_difficulty")
+    if cost_factor is not None:
+        value = difficulty * cost_factor
+        scaled["cost"] = value if scaled["cost"] is None else min(value, scaled["cost"])
+    seconds_factor = stepwise_config.get("seconds_per_difficulty")
+    if seconds_factor is not None:
+        value = difficulty * seconds_factor
+        scaled["seconds"] = value if scaled["seconds"] is None else min(value, scaled["seconds"])
+    turns_factor = stepwise_config.get("turns_per_difficulty")
+    if turns_factor is not None:
+        scaled["turns"] = min(int(difficulty * turns_factor), scaled["turns"])
+    return scaled
 
 
 async def run_evaluation(
@@ -392,6 +450,7 @@ async def run_evaluation(
     # configured count. Stall and budget terminals stop scheduling calls
     # without claiming that the model returned STUCK.
     # -----------------------------------------------------------------------
+
     async def _execute_stepwise(case: Case, case_id: str, client: BaseClient, record: dict[str, Any]) -> None:
         item = case.item
         stepwise_config = config["run"]["stepwise"]
@@ -422,8 +481,12 @@ async def run_evaluation(
         # Persist every stopping/batching control in the trace. Budget-limited
         # runs are censored observations, not silent model failures; the
         # terminal reason and mode_config make that distinction auditable.
-        record.update(status="ok", mode_config=dict(stepwise_config))
-        for turn_index in range(stepwise_config["max_turns"]):
+        ceilings = _case_ceilings(item, stepwise_config)
+        record.update(
+            status="ok",
+            mode_config=dict(stepwise_config, effective_ceilings=ceilings, difficulty=item.get("tags", {}).get("difficulty")),
+        )
+        for turn_index in range(ceilings["turns"]):
             image_path: Path | None = None
             if case.modality == "image":
                 image_path = assets_dir / f"{item['item_id']}.{case_id}.t{turn_index}.png"
@@ -554,11 +617,11 @@ async def run_evaluation(
             if stepwise_config["stop_on_error"] and turn_wrong:
                 terminal = "stopped_on_error"
                 break
-            cost_budget = stepwise_config["max_cost_usd_per_case"]
+            cost_budget = ceilings["cost"]
             if cost_budget is not None and cost_known and cost_total >= cost_budget:
                 terminal = "cost_budget"
                 break
-            elapsed_budget = stepwise_config["max_elapsed_seconds_per_case"]
+            elapsed_budget = ceilings["seconds"]
             if elapsed_budget is not None and time.perf_counter() - case_started >= elapsed_budget:
                 terminal = "time_budget"
                 break

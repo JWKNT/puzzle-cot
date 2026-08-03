@@ -1,0 +1,36 @@
+{
+  "_comment": [
+    "FILE PURPOSE: variance-aware protocol comparison on the pilot puzzle - three samples of one arm, so protocol decisions rest on distributions rather than single draws.",
+    "Motivation: three consecutive protocol changes were each justified by an n=1 comparison on B-cave-001, a puzzle whose historical sample variance is enormous (round 1 produced 0.37, 0.38, and 1.00 progress on identical settings). The Prompt/7 solve and the Move/4 stall may both be draws from overlapping distributions.",
+    "sol-default only: the high-effort arm has never completed a stepwise probe in three attempts (time_budget, provider_error, provider_error), with individual calls exceeding fifty minutes, and is excluded until that is addressed separately. Ceilings match the completion probe so results remain comparable to it."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 3,
+    "concurrency": 3,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 20,
+      "max_stalled_turns": 3,
+      "cost_usd_per_difficulty": 1.5,
+      "seconds_per_difficulty": 1200,
+      "turns_per_difficulty": 10,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 12.0,
+      "max_elapsed_seconds_per_case": 5400
+    }
+  }
+}

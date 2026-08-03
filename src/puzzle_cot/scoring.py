@@ -384,6 +384,11 @@ def _section_b(
             "wrong_moves": response["wrong_moves"],
             "neutral_moves": response["neutral_moves"],
             "redundant_moves": redundant_moves,
+            # Facts listed after the first wrong fact of a response, dropped
+            # unscored under ordered prefix acceptance. Never errors, but a
+            # direct measure of work wasted to truncation, which rises with
+            # the wrong-move rate and is worth watching at campaign scale.
+            "discarded_moves": response.get("discarded_moves", 0),
             "wrong_move_rate": response["wrong_moves"] / moves_total if moves_total else 0.0,
             "legible_progress": None if pending else (legible_count / expected if expected else 1.0),
             "legible_prefix_progress": None if pending else (prefix_count / expected if expected else 1.0),
@@ -592,6 +597,7 @@ def aggregate(scores: list[dict[str, Any]]) -> dict[str, Any]:
                     ),
                     "wrong_move_rate": _mean(b, "wrong_move_rate"),
                     "mean_turns": _mean(b, "turn_count"),
+                    "mean_discarded_moves": _mean(b, "discarded_moves"),
                     "budget_limited_rate": _mean(b, "budget_limited"),
                 },
                 "section_c": {

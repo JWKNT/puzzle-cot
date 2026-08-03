@@ -164,7 +164,7 @@ fits the justification budget.
   closed in one step — is direct human reasoning; deep case-chasing is
   bifurcation and remains REJECT everywhere. The justification budget is
   the operational test.
-- **Canonical example (intersection):** Coral, single 6-run in a 10-wide
+- **Canonical example (intersection):** Japanese Sums, a single 6-cell block in a 10-wide
   row. "The 6-run fits only in columns 1–5 through 5–10, and every placement
   covers R4C5, so R4C5 is shaded." (1 sentence — routine.)
 - **Canonical example (shallow elimination):** "R2C4 shaded would put two
@@ -209,7 +209,7 @@ fits the justification budget.
 
 - **Definition:** In two-state partition genres where one state must form a
   single connected group and the other must group-touch the boundary (Cave,
-  Coral, and novel analogues), a 2×2 checkerboard of the two states is
+  and novel analogues), a 2×2 checkerboard of the two states is
   impossible: whichever diagonal pair connects, it isolates the other
   state's diagonal.
 - **Preconditions:** Both partition-side rules present in the ruleset; three
@@ -361,7 +361,6 @@ fits the justification budget.
 | Idiom | Composition | Note |
 |---|---|---|
 | `nonogram.line-overlap` | D03 | All placements of a run share cells. |
-| `coral.ascending-clues` | (ruleset nuance) | Coral clues list run lengths in ascending order, not order of appearance; affects the admissible-option set D03 reasons over, not the deduction type. |
 | `nurikabe.2x2-supplier` | D07 + D10 | The author's #3: reach budgeting excludes rivals, pigeonhole forces the survivor. |
 | `yajilin.adjacent-visit` | D01 + D01 | The author's #6: adjacency exclusion, then totality forces the visit. |
 | `js.sum-span` | D04 | Min/max cell spans from digit arithmetic. |
@@ -376,9 +375,9 @@ fits the justification budget.
 |---|---|---|---|
 | D01 | all | | |
 | D02 | all (sight, counts, sums) | | |
-| D03 | Coral, Japanese Sums, novel line-clue rulesets | | |
+| D03 | Japanese Sums, novel line-clue rulesets | | |
 | D04 | Japanese Sums, novel arithmetic rulesets | | |
-| D05 | Cave, Coral | | |
+| D05 | Cave, Nurikabe | | |
 | D06 | Cave, Nurikabe, Tapa, loop genres | | |
 | D07 | Nurikabe, Tapa, Cave | | |
 | D08 | Yajilin, Castle Wall | | |

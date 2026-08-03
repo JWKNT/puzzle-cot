@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "FILE PURPOSE: cross-model stepwise comparison on a stratified subset of Section B - the run that lets the paper compare declared-method behavior across providers without paying for full stepwise on every model.",
+    "Point --dataset at a stratified subset directory (target twenty puzzles spanning genres and the difficulty range) rather than the full tree. Same frozen contract and same difficulty-scaled ceilings as the anchor run, so subset numbers are directly comparable to the anchor's numbers on the same items.",
+    "Fable 5 is omitted by default on cost grounds ($10/$50 per million, roughly twice Opus); add it here rather than to the anchor run if its stepwise behavior is wanted."
+  ],
+  "models": [
+    {
+      "id": "opus-5",
+      "provider": "anthropic",
+      "model": "claude-opus-5",
+      "modalities": ["text"],
+      "parameters": {"max_tokens": 32000},
+      "pricing": {"input_per_million": 5.0, "output_per_million": 25.0}
+    },
+    {
+      "id": "gemini",
+      "provider": "gemini",
+      "model": "VERIFY_GEMINI_ID",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 0, "output_per_million": 0}
+    },
+    {
+      "id": "gpt-54-floor",
+      "provider": "openai",
+      "model": "VERIFY_ID_5_4_CLASS",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 0, "output_per_million": 0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 1,
+    "concurrency": 3,
+    "retries": 2,
+    "rate_limit_retries": 4,
+    "sections": ["B"],
+    "splits": ["public", "private"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 20,
+      "max_stalled_turns": 3,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 15.0,
+      "max_elapsed_seconds_per_case": 5400,
+      "cost_usd_per_difficulty": 1.5,
+      "seconds_per_difficulty": 1200,
+      "turns_per_difficulty": 10
+    }
+  }
+}

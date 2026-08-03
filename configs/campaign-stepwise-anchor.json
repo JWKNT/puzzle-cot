@@ -1,0 +1,37 @@
+{
+  "_comment": [
+    "FILE PURPOSE: the depth pass - full Section B stepwise on the anchor model across all sixty puzzles, under difficulty-scaled ceilings. This run produces the declared-method proof artifacts the divergence analysis consumes, and is the campaign's single largest line item.",
+    "One model and one sample by design: stepwise cost scales with difficulty and roster width, so breadth is bought in the single-shot pass and cross-model stepwise comparison is bought on a stratified subset (configs/campaign-stepwise-subset.json). Ceilings are 1.5 USD per difficulty point, capped at the flat maxima, so a difficulty-4 puzzle runs to $6.00 and a difficulty-10 puzzle to $15.00.",
+    "High reasoning effort is deliberately absent: three probes produced three failures (time_budget, provider_error at 900s, provider_error at 3000s) and never a completed case."
+  ],
+  "models": [
+    {
+      "id": "sol-default",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 1,
+    "concurrency": 3,
+    "retries": 2,
+    "rate_limit_retries": 4,
+    "sections": ["B"],
+    "splits": ["public", "private"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 20,
+      "max_stalled_turns": 3,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 15.0,
+      "max_elapsed_seconds_per_case": 5400,
+      "cost_usd_per_difficulty": 1.5,
+      "seconds_per_difficulty": 1200,
+      "turns_per_difficulty": 10
+    }
+  }
+}

@@ -34,6 +34,9 @@
       "max_turns": 15,
       "max_facts_per_turn": 20,
       "max_stalled_turns": 2,
+      "cost_usd_per_difficulty": 1.5,
+      "seconds_per_difficulty": 1200,
+      "turns_per_difficulty": 10,
       "stop_on_error": false,
       "max_cost_usd_per_case": 1.0,
       "max_elapsed_seconds_per_case": 900

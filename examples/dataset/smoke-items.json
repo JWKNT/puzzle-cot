@@ -45,7 +45,7 @@
         {"target": "R2C2", "relation": "SHADED", "value": null}
       ]
     },
-    "tags": {"difficulty": "smoke", "taxonomy": ["D01", "D02"], "fixture_only": true}
+    "tags": {"difficulty": 1, "taxonomy": ["D01", "D02"], "fixture_only": true}
   },
   {
     "format": "LPB-Item/1",
@@ -82,7 +82,7 @@
       },
       "verifier": "exact-facts/1"
     },
-    "tags": {"difficulty": "smoke", "taxonomy": ["D01"], "fixture_only": true}
+    "tags": {"difficulty": 1, "taxonomy": ["D01"], "fixture_only": true}
   },
   {
     "format": "LPB-Item/1",
@@ -100,7 +100,7 @@
       "display": {"ascii_grid": "# .", "annotations": []}
     },
     "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "SOLVABLE", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1 SHADED"], "witnesses": [["R1C1 SHADED", "R1C2 UNSHADED"]], "summary": "The given fixes the only shaded cell, yielding one completion."}}},
-    "tags": {"difficulty": "smoke", "fixture_only": true}
+    "tags": {"difficulty": 1, "fixture_only": true}
   },
   {
     "format": "LPB-Item/1",
@@ -118,7 +118,7 @@
       "display": {"ascii_grid": ". .", "annotations": []}
     },
     "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "MULTIPLE", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1"], "witnesses": [["R1C1 SHADED", "R1C2 UNSHADED"], ["R1C1 UNSHADED", "R1C2 SHADED"]], "summary": "Either cell can be the unique shaded cell."}}},
-    "tags": {"difficulty": "smoke", "fixture_only": true}
+    "tags": {"difficulty": 1, "fixture_only": true}
   },
   {
     "format": "LPB-Item/1",
@@ -139,7 +139,7 @@
       "display": {"ascii_grid": ". .", "annotations": []}
     },
     "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "NONE", "certificate": {"rule_refs": ["R1", "R2"], "fact_refs": [], "witnesses": [], "summary": "Equal shading permits zero or two shaded cells, never exactly one."}}},
-    "tags": {"difficulty": "smoke", "fixture_only": true}
+    "tags": {"difficulty": 1, "fixture_only": true}
   },
   {
     "format": "LPB-Item/1",
@@ -157,7 +157,7 @@
       "display": {"ascii_grid": "# #", "annotations": []}
     },
     "gold": {"diagnosis": {"format": "LPB-Diagnosis/1", "label": "CONTRADICTORY", "certificate": {"rule_refs": ["R1"], "fact_refs": ["R1C1 SHADED", "R1C2 SHADED"], "witnesses": [], "summary": "Two supplied shaded cells directly violate the exactly-one rule."}}},
-    "tags": {"difficulty": "smoke", "fixture_only": true}
+    "tags": {"difficulty": 1, "fixture_only": true}
   }
   ]
 }

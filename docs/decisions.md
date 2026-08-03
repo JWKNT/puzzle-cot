@@ -429,3 +429,193 @@ minutes): expected direction is fewer turns, higher facts per turn,
 materially lower declared case depth, and a lower case-analysis share.
 If declared depth does not fall, the deep searches are genuine and the
 independence rule was not their cause.
+
+## 2026-08-02 — Move/4 negative result; LPB-Prompt/9 satisficing frame; variance discipline
+
+The Move/4 probe reversed the Prompt/7 solve: sol-default went from
+solved (82 facts, 37 turns, $6.59, 65 minutes) to **stuck at 14.6%** (12
+facts, 8 turns, $1.43, 14 minutes), while the declared-search share fell
+from 51% of facts to 13%. The chaining prompt did what it said - it told
+the model to "prefer a chain of short direct steps over one deep search"
+- and with deep search suppressed the model exhausted its ideas early.
+The bifurcations were load-bearing, not artifacts of the independence
+rule. The withdrawal of the earlier single-versus-multi-fact search-rate
+analysis is itself withdrawn: that analysis pointed the right way.
+
+Sequential chaining is retained on principle (it matches how the
+constructor-annotated human paths are built), but the two clauses that
+caused harm are removed. LPB-Prompt/9 replaces the exhaustive frame
+("assert every fact... sweep the whole grid") with a satisficing one
+("make as much progress as you can... completeness is not required and
+searching for it wastes effort... anything you miss stays available next
+turn... stop deliberating and answer once you have a solid batch"), and
+deletes the anti-search preference, restating that case analysis of any
+depth is a legitimate way to settle a fact. Rationale for the frame
+change: the exhaustiveness instruction asks for the deductive closure,
+which is far harder than making progress; at default effort calls ran
+about 1.7 minutes, while at high effort the same instruction produced
+calls of fifty to seventy-seven minutes.
+
+Two standing consequences recorded:
+
+1. **High reasoning effort is unusable for stepwise as configured.**
+   Three probes, three failures (time_budget, provider_error at 900s,
+   provider_error at 3000s), never a completed case. It is excluded from
+   variance work and should be excluded from the campaign unless a
+   smaller fact cap or a different framing makes its calls terminate.
+2. **Protocol decisions require distributions, not single draws.** Three
+   consecutive protocol changes were each justified by an n=1 comparison
+   on a puzzle whose historical variance spans 0.37 to 1.00 progress
+   under identical settings. configs/variance-probe.json runs three
+   samples of sol-default; protocol comparisons are made between
+   three-sample distributions from here on.
+
+## 2026-08-02 — Stepwise contract frozen: LPB-Prompt/9 + LPB-Move/4
+
+The three-sample variance run settles the prompt question and ends the
+iteration. sol-default under Prompt/9, identical ceilings, one puzzle:
+
+| sample | turns | facts/turn | wrong | progress | terminal | cost | time |
+|---|---|---|---|---|---|---|---|
+| 0 | 28 | 2.93 | 4 | 1.000 | solved | $5.78 | 60 min |
+| 1 | 24 | 3.42 | 2 | 1.000 | solved | $4.68 | 47 min |
+| 2 | 21 | 1.33 | 11 | 0.341 | stalled | $4.22 | 45 min |
+
+Two of three samples solved an average-tier puzzle, at a mean of $4.89
+and 51 minutes. Against the single Prompt/7 solve (37 turns, 2.22
+facts/turn, $6.59, 65 minutes), Prompt/9 dominates on every measured
+axis - fewer turns, more facts per turn, roughly 25% cheaper, faster -
+and its worst sample is still cheaper than Prompt/7's best. The planned
+three-sample Prompt/7 comparison is therefore cancelled as unable to
+change the decision: even a 3-of-3 solve rate would lose on efficiency.
+
+Two mechanisms confirmed:
+
+1. **Sequential chaining is real and is being used.** 138 facts across 46
+   multi-fact turns cite an earlier fact of the same response as a
+   premise, against zero under the Move/3 independence rule. Facts per
+   turn on the solving samples (2.93, 3.42) exceed Prompt/7's 2.22.
+2. **Search is neither suppressed nor dominant.** Declared case analysis
+   is 27% of facts (51% under Prompt/7, 13% under the anti-search
+   Move/4 wording), with depths still reaching 18, 24, 34, and 47 links.
+   Removing the anti-search preference restored search as an available
+   tool without making it the default.
+
+Variance is quantified and material: progress 1.00 / 1.00 / 0.34 under
+identical settings, and the stalled sample carried 11 wrong moves against
+4 and 2 on the solves, so error-proneness and stalling covary. Per-sample
+comparisons on this puzzle remain unreliable; three samples stay the
+minimum for any future comparison.
+
+**Frozen for the campaign: LPB-Prompt/9 stepwise task, LPB-Move/4 schema
+and ordered prefix acceptance, LPB-Closure/2 for Section A, the state
+render, and the scoring semantics.** Prompt text changes henceforth
+require a demonstrated defect and a three-sample comparison. Model
+roster, ceilings, sampling, and condition selection remain free to vary.
+Planning figure of record: approximately $4.89 and 51 minutes per
+average-tier Section B puzzle, one model, generous ceilings, with a
+two-in-three completion rate.
+
+## 2026-08-02 — Difficulty as a 1-10 scale, scaled ceilings, six genres, revised composition
+
+Four ratified changes, none touching the frozen protocol (ceilings,
+roster, sampling, and composition were all recorded as free to vary):
+
+1. **Difficulty is an integer 1 to 10**, replacing the easy/average/
+   average-plus tiers, assigned by the constructor and calibrated to
+   competitive human solvers rather than to models. B-cave-001 is a 4.
+   Validation rejects values outside the range or of the wrong type.
+2. **Stepwise ceilings scale with difficulty.** The effective per-case
+   ceiling is 1.5 US dollars, 20 minutes, and 10 turns per difficulty
+   point, with the flat max_* values acting as absolute caps and items
+   lacking a numeric difficulty falling back to them. A difficulty-4
+   puzzle therefore runs to $6.00 / 80 minutes / 40 turns. The 1.5x
+   factor rather than a flat dollar-per-point is empirical: the
+   difficulty-4 pilot puzzle completed at $4.68 and $5.78, so a 1:1
+   mapping would have censored both solves. Effective ceilings are
+   recorded per case in the trace mode_config so censored results can be
+   checked against the budget they actually had.
+3. **Coral is removed.** Six genres remain: Japanese Sums (line-clue);
+   Cave, Nurikabe, Tapa (shading with connectivity); Castle Wall,
+   Yajilin (loop).
+4. **Composition revised.** Section B: sixty puzzles, ten per genre,
+   difficulty spanning the range within each genre. Section A: sixty
+   closure states over twelve novel rulesets. Section C: thirty
+   adversarial instances derived from existing items - eighteen from
+   Section B (three per genre) and twelve from Section A - so every
+   broken instance perturbs a construction whose sound version is already
+   annotated. Derived items inherit their source's lineage and therefore
+   its split, which the existing lineage-split validation enforces.
+
+The earlier 50/35/15 tier distribution is superseded by per-genre
+difficulty spread on the 1-10 scale.
+
+## 2026-08-02 — Campaign roster and budget plan
+
+Roster for the v1 campaign, spanning providers and a capability floor:
+OpenAI GPT-5.6 Sol (frontier anchor) and a 5.4-class model (floor),
+Anthropic Claude Opus 5, and Gemini. Claude Fable 5 is optional: at
+$10/$50 per million it costs roughly twice Opus per token, so it is
+included only if its numbers are specifically wanted. High reasoning
+effort remains excluded from stepwise after three failed probes.
+
+Run structure separates breadth from depth, because stepwise cost scales
+with both difficulty and roster width while single-shot does not:
+
+1. `campaign-singleshot.json` - all sections, all models, one sample,
+   text everywhere and image on the two anchors.
+2. `campaign-stepwise-anchor.json` - Section B stepwise on the anchor
+   model across all sixty puzzles, difficulty-scaled ceilings. Largest
+   single line item and the source of the declared-method artifacts.
+3. `campaign-stepwise-subset.json` - the other models' stepwise on a
+   stratified twenty-puzzle subset, directly comparable to the anchor
+   run on the same items.
+
+Budget estimate, using observed per-case costs (single-shot about $0.30
+per case; stepwise about $1.20 per difficulty point, from the
+difficulty-4 puzzle averaging $4.89) and a mean Section B difficulty
+near 4:
+
+| line | cases | est. |
+|---|---|---|
+| Single-shot A+B+C, 4 models, text | 600 | $180 |
+| Single-shot image, 2 anchors, A+B | 240 | $85 |
+| Stepwise anchor, Section B, 60 puzzles | 60 | $290 |
+| Stepwise subset, 3 models x 20 puzzles | 60 | $290 |
+| Variance calibration, 10 puzzles x 3 samples | 30 | $145 |
+| **Subtotal** | | **$990** |
+| Contingency 25% | | $250 |
+| **Total** | | **$1,240** |
+
+Adding Fable 5 to the single-shot pass costs roughly $60; adding it to
+the stepwise subset costs roughly $190. The dominant sensitivity is mean
+difficulty: each additional point of average Section B difficulty adds
+roughly $70 to the anchor run and $70 to the subset. Trim order if the
+campaign runs hot, most to least preferred: drop Fable, narrow the
+stepwise subset from twenty puzzles to twelve, drop image single-shot,
+and only then reduce ceilings - a censored case yields roughly a third
+of the adjudicable facts of a completed one, so ceilings are the last
+thing to cut.
+
+## 2026-08-02 — Fable 5 dropped; specification decision blocks converted to normative prose
+
+Claude Fable 5 is removed from the campaign roster on cost grounds
+(roughly twice Opus per token for no established benefit on this task).
+The roster is GPT-5.6 Sol, a 5.4-class floor model, Claude Opus 5, and
+Gemini. Budget estimate is unchanged at approximately $1,240 including
+contingency, since Fable was already excluded from the headline figure.
+
+The specification's four boxed DECISION blocks are converted to ordinary
+normative prose and the macro removed, so that v1.0 reads as a finished
+standard rather than a working document. No rule was deleted; three were
+corrected in the process, having gone stale against later rulings:
+the path-comparison paragraph still described Move/3 with search
+minimisation and a preference for direct arguments, which Prompt/9
+removed, and omitted sequential chaining and ordered prefix acceptance;
+the justification-budget paragraph predated Closure/2 and did not state
+that declared case analysis is unscreened for brevity and never counts
+toward Section A idea-found recall; and the execution paragraph
+predated the stalled-versus-censored distinction. The stepwise schema
+listing and two metric definitions still carried the retired depth
+verdict vocabulary (\texttt{ACCEPT\_DEPTH\_1} and successors) and now
+carry the path-comparison verdicts.

@@ -606,7 +606,7 @@
         "verifier": "exact-facts/1"
       },
       "tags": {
-        "difficulty": "average",
+        "difficulty": 4,
         "taxonomy": [],
         "provenance": "original, author-constructed, never published"
       }

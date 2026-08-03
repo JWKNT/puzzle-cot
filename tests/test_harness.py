@@ -1062,12 +1062,16 @@ class BatchingPromptTests(unittest.TestCase):
         from puzzle_cot.prompts import task_for_section
 
         task = task_for_section("B", stepwise=True, max_facts=20)
-        self.assertIn("every atomic fact", task)
         self.assertIn("up to 20 facts", task)
         self.assertIn("recorded as an error", task)
-        self.assertIn("better than STUCK", task)
-        # The Prompt/6 line that suppressed batching must be gone.
-        self.assertNotIn("is normal and always preferable", task)
+        self.assertIn("STUCK", task)
+        # Prompt/9 is satisficing, not exhaustive: the completeness demand
+        # drove 50-77 minute calls at high effort, and the anti-search
+        # preference suppressed the deep searches that produced the only
+        # solve. Both must stay out.
+        self.assertNotIn("Sweep the whole grid", task)
+        self.assertNotIn("prefer a chain of short direct steps", task)
+        self.assertIn("completeness is not required", task)
 
     def test_fact_cap_default_is_twenty(self) -> None:
         from puzzle_cot.runner import validate_run_config
@@ -1079,7 +1083,7 @@ class BatchingPromptTests(unittest.TestCase):
             }
         )
         self.assertEqual(config["run"]["stepwise"]["max_facts_per_turn"], 20)
-        self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/8")
+        self.assertEqual(config["run"]["prompt_version"], "LPB-Prompt/9")
 
 
 class SequentialChainingTests(unittest.TestCase):
@@ -1095,6 +1099,7 @@ class SequentialChainingTests(unittest.TestCase):
         self.assertIn("in the order you deduce them", task)
         self.assertIn("discarded unscored", task)
         self.assertNotIn("without using another fact from the same response", task)
+        self.assertIn("any depth of hypothetical search is permitted", task)
 
     def test_wrong_fact_discards_the_remainder(self) -> None:
         items = [row for row in load_dataset(DATASET) if row["section"] == "B"]
@@ -1141,3 +1146,56 @@ class SequentialChainingTests(unittest.TestCase):
             self.assertEqual(turn["discarded"], [later_key])
             self.assertEqual(parsed["wrong_moves"], 1)
             self.assertEqual(parsed["discarded_moves"], 1)
+
+
+class DifficultyScalingTests(unittest.TestCase):
+    """Difficulty is an integer 1-10 and, when scale factors are set, drives
+    per-case stepwise ceilings with the flat max_* values as absolute caps."""
+
+    def test_difficulty_must_be_one_to_ten_integer(self) -> None:
+        from puzzle_cot.validation import validate_item
+
+        item = json.loads(json.dumps(load_dataset(DATASET)[0]))
+        item["tags"]["difficulty"] = 7
+        validate_item(item)
+        for bad in ("average", 0, 11, 4.5, True):
+            item["tags"]["difficulty"] = bad
+            with self.assertRaises(ValidationError):
+                validate_item(item)
+
+    def test_ceilings_scale_with_difficulty_and_respect_caps(self) -> None:
+        from puzzle_cot.runner import _case_ceilings
+
+        config = {
+            "max_cost_usd_per_case": 12.0,
+            "max_elapsed_seconds_per_case": 5400,
+            "max_turns": 60,
+            "cost_usd_per_difficulty": 1.5,
+            "seconds_per_difficulty": 1200,
+            "turns_per_difficulty": 10,
+        }
+        four = _case_ceilings({"tags": {"difficulty": 4}}, config)
+        self.assertEqual(four["cost"], 6.0)
+        self.assertEqual(four["seconds"], 4800)
+        self.assertEqual(four["turns"], 40)
+        # A difficulty-10 item would scale past the flat caps, which bind.
+        ten = _case_ceilings({"tags": {"difficulty": 10}}, config)
+        self.assertEqual(ten["cost"], 12.0)
+        self.assertEqual(ten["seconds"], 5400)
+        self.assertEqual(ten["turns"], 60)
+        # No difficulty: flat ceilings unchanged.
+        none = _case_ceilings({"tags": {}}, config)
+        self.assertEqual(none["cost"], 12.0)
+        self.assertEqual(none["turns"], 60)
+
+    def test_scaling_is_opt_in(self) -> None:
+        from puzzle_cot.runner import _case_ceilings
+
+        config = {
+            "max_cost_usd_per_case": 1.0, "max_elapsed_seconds_per_case": 900,
+            "max_turns": 15, "cost_usd_per_difficulty": None,
+            "seconds_per_difficulty": None, "turns_per_difficulty": None,
+        }
+        flat = _case_ceilings({"tags": {"difficulty": 9}}, config)
+        self.assertEqual(flat["cost"], 1.0)
+        self.assertEqual(flat["turns"], 15)

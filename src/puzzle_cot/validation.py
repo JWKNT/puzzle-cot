@@ -303,6 +303,18 @@ def validate_item(raw: dict[str, Any], source: str = "item") -> dict[str, Any]:
     tags = item.setdefault("tags", {})
     if not isinstance(tags, dict):
         raise ValidationError(f"{source}.tags must be an object")
+    if "difficulty" in tags:
+        difficulty = tags["difficulty"]
+        # Difficulty is an integer 1-10 assigned by the constructor and
+        # calibrated to competitive human solvers, not to models. It drives
+        # stratified reporting and, when a run scales them, per-case
+        # deliberation ceilings, so a stray string or out-of-range value
+        # would silently distort budgets as well as tables.
+        if isinstance(difficulty, bool) or not isinstance(difficulty, int) or not 1 <= difficulty <= 10:
+            raise ValidationError(
+                f"{source}.tags.difficulty must be an integer from 1 to 10 (human-calibrated); "
+                f"got {difficulty!r}"
+            )
     if "taxonomy" in tags:
         _validate_taxonomy_labels(tags["taxonomy"], f"{source}.tags.taxonomy")
     if "break_in" in tags:
