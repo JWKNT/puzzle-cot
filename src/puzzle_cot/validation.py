@@ -227,6 +227,9 @@ def validate_move(value: dict[str, Any]) -> dict[str, Any]:
                 raise ValidationError(f"move.facts[{index}].case_depth must be a positive integer")
     if obj["status"] == "MOVES" and not obj["facts"]:
         raise ValidationError("MOVES response must contain at least one fact")
+    notes = obj.get("notes")
+    if notes is not None and not isinstance(notes, str):
+        raise ValidationError("move.notes must be a string when present")
     if obj["status"] == "STUCK" and obj["facts"]:
         raise ValidationError("STUCK response cannot contain facts")
     return obj

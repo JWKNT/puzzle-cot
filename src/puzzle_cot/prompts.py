@@ -62,11 +62,25 @@ Return LPB-Move/4:
 {"format":"LPB-Move/4","status":"MOVES|STUCK","facts":[{"target":"R1C1","relation":"=|SHADED|UNSHADED|ON|OFF|IN|OUT","value":null,"method":"direct","premises":["R1","R2C1 UNSHADED"],"justification":"stated reason"},{"target":"R1C2","relation":"SHADED","value":null,"method":"case_analysis","assumption":"R1C2 UNSHADED","case_depth":3,"premises":["R1","R3"],"justification":"assuming R1C2 unshaded forces ... which contradicts ..."}]}"""
 
 
-def task_for_section(section: str, *, stepwise: bool = False, max_facts: int = 20) -> str:
+NOTES_TASK = """
+
+Keep a short working notebook alongside your facts, carried verbatim into your next turn and replacing whatever you wrote before. Return the "notes" field on every turn: write something new when you have it, return your previous notebook unchanged when you do not, and return an empty string only if you genuinely have nothing worth recording yet. Keep it under {notes_chars} characters.
+
+Two kinds of thing belong in it. First, general solving technique for this genre: recurring configurations, invariants, and shapes of argument that keep working here and would keep working on a different puzzle of the same type. Second, leads - places on this grid that look unusually constrained and are worth returning to, recorded as something to investigate rather than as a conclusion.
+
+Do not restate or reframe the rules; they are given to you in full on every turn, so re-expressing one costs you space and tells you nothing you did not already have. Do not record conclusions about particular cells: a lead may point at a region, but an actual deduction belongs in facts, where it is checked. Notes are never scored and may never be cited as a premise - every justification must rest on the rules and on facts in the state or listed earlier in this response."""
+
+
+def task_for_section(
+    section: str, *, stepwise: bool = False, max_facts: int = 20, notes_chars: int | None = None
+) -> str:
     if section == "B" and stepwise:
         # Plain replacement leaves the literal JSON braces in the output
         # contract untouched; str.format would treat them as placeholders.
-        return STEPWISE_TASK.replace("{max_facts}", str(max_facts))
+        task = STEPWISE_TASK.replace("{max_facts}", str(max_facts))
+        if notes_chars:
+            task += NOTES_TASK.replace("{notes_chars}", str(notes_chars))
+        return task
     return {"A": CLOSURE_TASK, "B": SOLUTION_TASK, "C": DIAGNOSIS_TASK}[section]
 
 
@@ -76,6 +90,8 @@ def build_prompt(
     stepwise: bool = False,
     state: dict[str, Any] | None = None,
     max_facts: int = 20,
+    notes_chars: int | None = None,
+    notes: str | None = None,
 ) -> str:
     """Compose the model-visible text stimulus.
 
@@ -84,7 +100,18 @@ def build_prompt(
     give text-modality models extra structured input and confound the modality
     axis. ``state`` allows the stepwise runner to substitute a working state
     with accepted moves appended; it defaults to the item's authored state.
+
+    ``notes`` is the model's own working notebook from the previous turn,
+    carried forward only when the run enables it. It is appended after the
+    state, keeping the cacheable prompt prefix intact, and is presented as
+    unverified: notes are never checked, never scored, and never valid as
+    premises, so nothing downstream depends on their content.
     """
-    task = task_for_section(item["section"], stepwise=stepwise, max_facts=max_facts)
+    task = task_for_section(
+        item["section"], stepwise=stepwise, max_facts=max_facts, notes_chars=notes_chars
+    )
     rendered = render_state_text(state or item["state"], include_state_json=False)
-    return f"{task}\n\nINPUT STATE\n{rendered}"
+    prompt = f"{task}\n\nINPUT STATE\n{rendered}"
+    if notes_chars and notes:
+        prompt += f"\n\nYOUR NOTES (unverified, carried from your previous turn)\n{notes}"
+    return prompt

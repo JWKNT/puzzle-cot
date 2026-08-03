@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "FILE PURPOSE: the working-notes A/B in a single run - two arms of the same underlying model differing only in whether a turn-to-turn notebook is carried forward, two samples each, four cases total.",
+    "Question under test: does letting a model carry a short notebook of general technique from turn to turn improve deduction, or reduce cost, relative to rediscovering technique on every stateless turn? Notes are unverified, unscored, capped, and never valid as premises, so a wrong note cannot corrupt state - it can only mislead the model, which is itself the finding if performance drops.",
+    "Both arms record notes in their traces; only sol-notes has them fed forward, so the no-notes arm still shows what the model would have written. Ceilings match configs/variance-probe.json so results stay comparable to the frozen-baseline three-sample run."
+  ],
+  "models": [
+    {
+      "id": "sol-notes",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "samples": 2,
+      "allow_notes": true,
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-plain",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "samples": 2,
+      "allow_notes": false,
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    }
+  ],
+  "run": {
+    "modalities": ["text"],
+    "samples": 2,
+    "concurrency": 4,
+    "retries": 2,
+    "sections": ["B"],
+    "splits": ["pilot"],
+    "section_b_mode": "stepwise",
+    "stepwise": {
+      "max_turns": 60,
+      "max_facts_per_turn": 20,
+      "max_stalled_turns": 3,
+      "stop_on_error": false,
+      "max_cost_usd_per_case": 12.0,
+      "max_elapsed_seconds_per_case": 5400,
+      "allow_notes": false,
+      "notes_max_chars": 1200
+    }
+  }
+}

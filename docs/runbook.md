@@ -185,7 +185,7 @@ models with frontier arms at reduced `samples` (per-model override) and the
 high-effort condition confined to `configs/frontier-subset.json` on a
 stratified item subset; every stepwise config sets `max_turns`,
 `max_facts_per_turn`, `max_stalled_turns`, `max_cost_usd_per_case`, and
-`max_elapsed_seconds_per_case`; and the LPB-Prompt/5 render keeps the
+`max_elapsed_seconds_per_case`; and the state render (ESTABLISHED FACTS last) keeps the
 prompt prefix stable so provider caching absorbs most per-turn input cost.
 Before any reported run, verify model IDs and pricing against the provider
 pages and fill them into the config - `estimated_cost_usd` is only as

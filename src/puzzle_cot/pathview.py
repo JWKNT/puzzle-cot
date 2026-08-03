@@ -170,6 +170,7 @@ def format_case_path(
     color: bool = False,
     width: int = 100,
     grid: str = "none",
+    show_notes: bool = False,
 ) -> str:
     """Build the full path view. ``grid`` is 'none', 'final', or 'turns'
     (grid views require ``item`` for the authored display)."""
@@ -189,6 +190,7 @@ def format_case_path(
         return "\n".join(lines)
 
     cell_states: dict[str, str] = {}
+    previous_notes: str | None = None
     if trace.get("mode") == "stepwise":
         summary = parsed if parsed.get("format") == "LPB-Stepwise/1" else {}
         terminal = str(summary.get("terminal", "?"))
@@ -222,6 +224,21 @@ def format_case_path(
                 lines.extend(_fact_lines(fact, tag, paint, width))
                 if tag == "accepted" and fact.get("relation") in {"SHADED", "UNSHADED"}:
                     cell_states[str(fact.get("target"))] = str(fact.get("relation"))
+            # Notes are shown when they change; --notes also shows an
+            # unchanged notebook, so the state of the notebook at any given
+            # turn is visible rather than only its revisions.
+            current_notes = turn.get("notes")
+            if current_notes:
+                changed = current_notes != previous_notes
+                if changed or show_notes:
+                    label = "notes" if changed else "notes (unchanged)"
+                    lines.extend(
+                        paint.dim(line)
+                        for line in _wrap(f"{label}: {current_notes}", width, "    ", "           ")
+                    )
+                previous_notes = current_notes
+            elif show_notes and previous_notes:
+                lines.append(paint.dim("    notes (unchanged, none returned this turn)"))
             if grid == "turns" and item is not None:
                 lines.append("")
                 lines.extend(_grid_block(item["state"], cell_states, paint, legend=False))

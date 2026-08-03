@@ -619,3 +619,197 @@ predated the stalled-versus-censored distinction. The stepwise schema
 listing and two metric definitions still carried the retired depth
 verdict vocabulary (\texttt{ACCEPT\_DEPTH\_1} and successors) and now
 carry the path-comparison verdicts.
+
+## 2026-08-02 — Working notes within a case (flagged, default off)
+
+The frozen stepwise contract makes every turn a stateless call, so a model
+that works out a general technique at turn five rediscovers it at turn six.
+That is the same objection that justified sequential chaining - humans
+retain their insights across a solve - and it may inflate declared search
+depth, since a technique rediscovered by search each turn is reported as a
+fresh search each turn. Unlike chaining, there is no measurement behind
+that claim yet, so this ships as a flag rather than a change of default.
+
+`run.stepwise.allow_notes` (default **false**) lets a model return a short
+notebook in a `notes` field, carried verbatim into its next turn and
+replacing the previous notebook. Constraints, all deliberate:
+
+- **Notes are never premises.** Justifications must rest on rules and on
+  facts in the state or listed earlier in the same response, so
+  adjudication never depends on unverified text.
+- **Notes are capped** (`notes_max_chars`, default 1200) and rendered
+  after the state, keeping the cacheable prompt prefix intact.
+- **Notes are for reusable technique, not cell claims.** A wrong fact is
+  rejected and never enters the state; a wrong note cannot corrupt state
+  at all, but can mislead the model - which is a finding, not a
+  corruption, and is why notes are recorded even in notes-off arms.
+- **Notes are unscored.** They are descriptive data about the
+  abstractions a model forms mid-solve, which no existing benchmark
+  collects.
+
+Scope is explicitly within a case. Carrying notes *between* puzzles was
+considered and rejected for v1: it breaks per-puzzle independence, makes
+results order-dependent and unreplicable, contaminates difficulty
+calibration, and changes the question from "can it solve this puzzle" to
+"can it learn this genre". That second question is a good v2 study and is
+recorded as such, not a v1 condition.
+
+Default-off means the frozen behaviour is bit-identical and the campaign
+is unaffected until the evidence arrives. `configs/notes-ab.json` runs
+three samples with notes against `configs/variance-probe.json`'s three
+without, identical in every other respect. If notes win on progress or
+cost, the campaign gains a condition axis - some instances with notes,
+some without, as a studied variable - by decision-log entry with the
+three-sample evidence attached.
+
+## 2026-08-03 — LPB-Notes/2: technique and leads, no rule restatement
+
+Hand-reading the first notes-arm trace showed where the notebook budget
+actually went. Of five successive notebooks, the bulk was restatement of
+R3 - "treat each clue as h+v-1=n" is definitionally what a clue is, and
+R3 is supplied verbatim in every prompt, so the model spent its channel
+re-encoding context it already had. A minority was genuine technique
+(capping one clue's sight line by a neighbouring clue's total; the slack
+argument that when directional maxima exceed the requirement by one,
+every direction has a minimum; the shaded-escape reading of R2). At
+least one entry was a confident false heuristic: edge clues described as
+"especially useful", which does not follow from losing one direction and
+is less constraining than an interior clue between two blockers. And the
+recognisable human techniques for the genre were absent entirely - no
+2x2 exclusion, no enclosure or anti-L argument, nothing on uniqueness.
+
+Notes/2 therefore asks for two things and forbids a third: general
+solving technique for the genre, and leads (regions that look unusually
+constrained, recorded as something to investigate rather than as a
+conclusion); and explicitly no restating or reframing of the rules,
+since they are given in full every turn. Cell-level conclusions remain
+barred, but a lead may now point at a region, which Notes/1 did not
+allow.
+
+Deliberately absent: any example of an actual technique. Naming even one
+genre technique in the instruction would make a model echoing it
+indistinguishable from a model discovering it, contaminating the measure
+of what models abstract on their own. A test asserts no domain terms
+appear in the instruction.
+
+Versioned as `run.stepwise.notes_prompt_version`, separate from
+`prompt_version`, so enabling notes never relabels the frozen base task
+and two notes revisions cannot share a run directory. The in-flight
+four-case run uses Notes/1 and remains valid as its own condition.
+
+Analysis note for whichever arm wins: a hand-coding scheme of
+definitional / genuine technique / false heuristic / search procedure
+applies to notes from both arms, and is worth reporting independently of
+the performance delta. If notes-off wins, the supported claim is not
+that models cannot tell what matters - the h+v-1 formalisation is
+correct and two genuine patterns were found - but the narrower and more
+interesting one that models articulate correct technique while
+overwhelmingly spending the channel on rules they were already given.
+
+## 2026-08-03 — Notes/2 produced no notes; LPB-Notes/3 makes the field expected
+
+The Notes/2 A/B returned a clean negative on its own terms: across both
+notes-arm cases, the model wrote **no notebook at all** on any turn.
+Wiring was verified sound - per-model override applied, turn-0 prompt
+hashes identical within each arm and different between them, so the
+instruction was delivered and simply not acted on.
+
+The intended comparison therefore did not occur: with an empty notebook,
+the notes and no-notes arms differ only by unused instruction text, and
+the progress gap between them (sol-plain 1.000 / 0.293; sol-notes 0.390 /
+0.171) is not attributable to notes. sol-plain sits inside the frozen
+baseline's variance (1.000 / 1.000 / 0.341), which is the reassuring
+control.
+
+The content result stands and is the substantive finding so far. Under
+the permissive Notes/1 the model filled the channel every turn, mostly
+with restatements of R3, which is supplied verbatim in every prompt.
+Under Notes/2, with rule restatement banned and genuine technique or
+leads requested, it wrote nothing. That is direct evidence that the
+definitional restatement was not padding around a core of insight but
+the bulk of what the model had to record.
+
+Two mechanisms remain distinguishable, which is why one more run is
+warranted: either the model genuinely holds no genre technique worth
+recording, or Notes/2's framing - three prohibitions plus "never
+checked, never scored, never trusted", inside a satisficing task that
+tells it to stop deliberating early - made writing nothing the path of
+least resistance. Notes/3 removes the second explanation without
+weakening the first: the field is requested on every turn, with an
+explicit fallback (write something new, else return the previous
+notebook unchanged, else return empty), and the discouraging "never
+checked, never trusted" phrasing is dropped while the premise ban and
+the no-scoring statement remain. The two content categories and the ban
+on rule restatement are unchanged, and no domain technique is named.
+
+If Notes/3 still yields empty notebooks, the emptiness is a property of
+the model rather than of the instruction, and that is the reportable
+result. The path viewer now shows a notebook when it changes, and with
+`--notes` on every turn including carried-forward ones, so notebook
+state at any point in a solve is inspectable.
+
+## 2026-08-03 — Notes/3 result and adoption as a campaign axis
+
+Notes/3 reopened the channel and changed its content. Notebooks were
+returned on every turn (against none under Notes/2), twenty distinct
+revisions across the arm, with rule restatement down to roughly one
+instance in twenty. What replaced it was genuine technique - cross-clue
+capping ("when two aligned clues are close, test whether an unbroken run
+between them would already exceed the smaller clue"), the slack argument
+("if the caps exactly meet the required total, every capped arm is
+fixed"), and connectivity work close to taxonomy class D06 ("inventory
+every boundary exit; edge-adjacent detours may still be dead ends when a
+nearby clue caps their length"; "distinguish genuine exits from side
+pockets") - together with the leads Notes/2 asked for and never got, one
+of which points at the upper-left clue cluster that is in fact this
+puzzle's break-in.
+
+Performance was suggestive and underpowered: notes solved one of two
+against plain zero of two, but the plain arm underperformed its own
+frozen baseline (0.305 and 0.171 against 1.000, 1.000, 0.341), so
+variance dominates the solve-rate comparison. The robust signal is
+facts per turn - 3.20 and 3.04 with notes against 1.79 and 1.75 without,
+non-overlapping, and many observations per case rather than one. That is
+consistent with the proposed mechanism, less rediscovery per turn.
+
+Rather than spend further runs on one puzzle, the comparison becomes a
+campaign axis. `campaign-stepwise-anchor.json` now runs paired arms,
+`sol-notes` and `sol-plain`, across all sixty Section B puzzles: a
+within-item paired design at n=60 per arm, which no sampling schedule on
+a single puzzle could approach, obtained as a by-product of data the
+campaign was collecting anyway. Cost: the anchor line doubles, roughly
++$290, taking the campaign estimate from about $1,240 to about $1,530 -
+still four figures and far inside the ceiling.
+
+Persistent absence worth reporting whatever the outcome: across every
+notes revision, no notebook contained 2x2 exclusion, the enclosure or
+anti-L argument, or anything about uniqueness. Model abstraction on this
+genre is clue arithmetic and connectivity; the genre's sharper patterns
+were never named.
+
+## 2026-08-03 — Config and documentation cleanup before dataset construction
+
+Three superseded configs removed: `full-matrix-draft.json` (an early
+roster sketch with unverified placeholders, replaced by the three
+campaign configs), `frontier-subset.json` (the high-effort relaxed-ceiling
+condition, obsolete once high reasoning effort was excluded from stepwise
+after three failed probes), and `variance-calibration.json` (folded into
+the campaign's paired anchor design, which supplies within-item variance
+at n=60 per arm).
+
+Remaining configs and their roles: `campaign-singleshot.json`,
+`campaign-stepwise-anchor.json`, and `campaign-stepwise-subset.json` are
+the campaign; `pilot.json` and `pilot-stepwise.json` are the small
+single-item smoke runs; `completion-probe.json` and
+`completion-condition.json` are the diagnostic and the ratified
+completion run; `notes-ab.json` and `variance-probe.json` are the
+experiment configs that produced the notes and variance findings, kept
+for reproducibility of published numbers.
+
+Documentation swept for protocol drift: README and runbook still
+referenced `LPB-Move/2`, `LPB-Move/3`, `LPB-Closure/1`, and the
+retired `LPB-Prompt/5` render label; all now name the frozen contract
+(`LPB-Move/4`, `LPB-Closure/2`, `LPB-Prompt/9`, `LPB-Notes/3`). The
+specification was swept in the previous pass. The decision log
+deliberately retains historical version names, since its purpose is the
+record of how the contract arrived where it is.

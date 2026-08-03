@@ -1,15 +1,24 @@
 {
   "_comment": [
-    "FILE PURPOSE: the depth pass - full Section B stepwise on the anchor model across all sixty puzzles, under difficulty-scaled ceilings. This run produces the declared-method proof artifacts the divergence analysis consumes, and is the campaign's single largest line item.",
-    "One model and one sample by design: stepwise cost scales with difficulty and roster width, so breadth is bought in the single-shot pass and cross-model stepwise comparison is bought on a stratified subset (configs/campaign-stepwise-subset.json). Ceilings are 1.5 USD per difficulty point, capped at the flat maxima, so a difficulty-4 puzzle runs to $6.00 and a difficulty-10 puzzle to $15.00.",
-    "High reasoning effort is deliberately absent: three probes produced three failures (time_budget, provider_error at 900s, provider_error at 3000s) and never a completed case."
+    "FILE PURPOSE: the depth pass - full Section B stepwise on the anchor model across all sixty puzzles, under difficulty-scaled ceilings, run as a paired notes / no-notes comparison. This produces the declared-method proof artifacts the divergence analysis consumes, and is the campaign's largest line item.",
+    "Two arms of the same underlying model differing only in whether a working notebook is carried turn to turn. Pairing across all sixty puzzles gives n=60 per arm within-item, which no number of samples on a single puzzle could reach: pilot work on one puzzle was dominated by variance (identical settings produced progress from 0.171 to 1.000), while the facts-per-turn signal separated cleanly (about 3.1 with notes against 1.8 without). The campaign settles it as a by-product of the main data collection.",
+    "One sample per arm by design: breadth across models is bought in the single-shot pass, and cross-model stepwise comparison on a stratified subset. Ceilings are 1.5 USD per difficulty point, so a difficulty-4 puzzle runs to $6.00 and a difficulty-10 puzzle to $15.00. High reasoning effort is deliberately absent: three probes produced three failures and never a completed case."
   ],
   "models": [
     {
-      "id": "sol-default",
+      "id": "sol-notes",
       "provider": "openai",
       "model": "gpt-5.6-sol",
       "modalities": ["text"],
+      "allow_notes": true,
+      "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
+    },
+    {
+      "id": "sol-plain",
+      "provider": "openai",
+      "model": "gpt-5.6-sol",
+      "modalities": ["text"],
+      "allow_notes": false,
       "pricing": {"input_per_million": 5.0, "output_per_million": 30.0}
     }
   ],

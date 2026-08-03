@@ -145,7 +145,7 @@ def command_path(args: argparse.Namespace) -> int:
             if candidate["item_id"] == wanted:
                 item = candidate
                 break
-    print(format_case_path(matches[0], item=item, color=color, width=args.width, grid=args.grid))
+    print(format_case_path(matches[0], item=item, color=color, width=args.width, grid=args.grid, show_notes=args.notes))
     return 0
 
 
@@ -263,6 +263,7 @@ def parser() -> argparse.ArgumentParser:
     path.add_argument("--grid", choices=["none", "final", "turns"], default="none",
                       help="overlay deduced facts on the authored grid")
     path.add_argument("--width", type=int, default=100, help="wrap width for justifications")
+    path.add_argument("--notes", action="store_true", help="show the working notebook at every turn, not only when it changes")
     path.add_argument("--no-color", action="store_true", help="disable ANSI color even on a TTY")
     path.set_defaults(function=command_path)
 

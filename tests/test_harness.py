@@ -1199,3 +1199,128 @@ class DifficultyScalingTests(unittest.TestCase):
         flat = _case_ceilings({"tags": {"difficulty": 9}}, config)
         self.assertEqual(flat["cost"], 1.0)
         self.assertEqual(flat["turns"], 15)
+
+
+class WorkingNotesTests(unittest.TestCase):
+    """Notes are off by default (frozen behaviour unchanged), appear in the
+    prompt only when enabled, and are validated as an optional string."""
+
+    def test_notes_absent_from_prompt_by_default(self) -> None:
+        from puzzle_cot.prompts import build_prompt, task_for_section
+
+        item = next(row for row in load_dataset(DATASET) if row["section"] == "B")
+        plain = build_prompt(item, stepwise=True, max_facts=20)
+        self.assertNotIn("notes", plain.lower().split("input state")[0])
+        self.assertNotIn("YOUR NOTES", plain)
+        self.assertNotIn("notebook", task_for_section("B", stepwise=True))
+
+    def test_notes_instruction_and_carry_when_enabled(self) -> None:
+        from puzzle_cot.prompts import build_prompt
+
+        item = next(row for row in load_dataset(DATASET) if row["section"] == "B")
+        enabled = build_prompt(item, stepwise=True, max_facts=20, notes_chars=1200,
+                               notes="2x2 checkerboards are impossible here.")
+        self.assertIn("notebook", enabled)
+        self.assertIn("under 1200 characters", enabled)
+        self.assertIn("YOUR NOTES", enabled)
+        self.assertIn("2x2 checkerboards", enabled)
+        self.assertIn("never be cited as a premise", enabled)
+        # Notes/2 asks for technique and leads and bans rule restatement.
+        self.assertIn("Do not restate or reframe the rules", enabled)
+        self.assertIn("leads", enabled)
+        # Notes/3 makes the field expected rather than optional, with an
+        # explicit fallback, after Notes/2 produced no notes at all.
+        self.assertIn("on every turn", enabled)
+        self.assertIn("unchanged when you do not", enabled)
+        # No domain technique may appear in the instruction itself, or a
+        # model echoing it would be indistinguishable from one discovering it.
+        for leak in ("checkerboard", "connectivity", "parity", "uniqueness", "enclos"):
+            self.assertNotIn(leak, enabled.split("INPUT STATE")[0].lower())
+
+    def test_config_defaults_notes_off_and_validates(self) -> None:
+        from puzzle_cot.runner import validate_run_config
+
+        config = validate_run_config({
+            "models": [{"id": "m", "provider": "fixture", "responses": "x"}],
+            "run": {"section_b_mode": "stepwise"},
+        })
+        self.assertFalse(config["run"]["stepwise"]["allow_notes"])
+        self.assertEqual(config["run"]["stepwise"]["notes_max_chars"], 1200)
+        with self.assertRaises(ValidationError):
+            validate_run_config({
+                "models": [{"id": "m", "provider": "fixture", "responses": "x"}],
+                "run": {"section_b_mode": "stepwise", "stepwise": {"allow_notes": "yes"}},
+            })
+
+    def test_move_notes_field_is_optional_and_typed(self) -> None:
+        from puzzle_cot.validation import validate_move
+
+        base = {"format": "LPB-Move/4", "status": "MOVES", "facts": [
+            {"target": "R1C1", "relation": "SHADED", "value": None,
+             "premises": ["R1"], "justification": "because."}]}
+        self.assertIsNone(validate_move(dict(base)).get("notes"))
+        self.assertEqual(validate_move(dict(base, notes="keep going"))["notes"], "keep going")
+        with self.assertRaises(ValidationError):
+            validate_move(dict(base, notes=["a", "b"]))
+
+
+class PerModelNotesOverrideTests(unittest.TestCase):
+    """One run can carry a notes arm and a no-notes arm of the same model."""
+
+    def test_model_level_allow_notes_validates(self) -> None:
+        from puzzle_cot.runner import validate_run_config
+
+        config = validate_run_config({
+            "models": [
+                {"id": "a", "provider": "fixture", "responses": "x", "allow_notes": True},
+                {"id": "b", "provider": "fixture", "responses": "x", "allow_notes": False},
+            ],
+            "run": {"section_b_mode": "stepwise"},
+        })
+        self.assertTrue(config["models"][0]["allow_notes"])
+        self.assertFalse(config["run"]["stepwise"]["allow_notes"])
+        with self.assertRaises(ValidationError):
+            validate_run_config({
+                "models": [{"id": "a", "provider": "fixture", "responses": "x", "allow_notes": "yes"}],
+                "run": {"section_b_mode": "stepwise"},
+            })
+
+
+class NotesDisplayTests(unittest.TestCase):
+    """The path viewer shows a notebook when it changes, and with show_notes
+    also shows it on turns where it was carried unchanged."""
+
+    def _trace(self) -> dict:
+        def turn(number: int, notes: str | None) -> dict:
+            row = {"turn": number, "status": "ok",
+                   "move": {"status": "MOVES", "facts": [
+                       {"target": f"R1C{number + 1}", "relation": "SHADED", "value": None,
+                        "method": "direct", "premises": ["R1"], "justification": "because."}]},
+                   "accepted": [f"R1C{number + 1}|SHADED|null"],
+                   "wrong": [], "neutral": [], "redundant": [], "discarded": []}
+            if notes is not None:
+                row["notes"] = notes
+            return row
+
+        return {
+            "item_id": "B", "model_id": "m", "modality": "text", "sample": 0,
+            "mode": "stepwise", "status": "ok", "estimated_cost_usd": 1.0,
+            "parsed_response": {"format": "LPB-Stepwise/1", "terminal": "stalled",
+                                "progress": 0.1, "solved": False, "wrong_moves": 0},
+            "turns": [turn(0, "first idea"), turn(1, "first idea"), turn(2, "second idea")],
+        }
+
+    def test_notes_shown_on_change_only_by_default(self) -> None:
+        from puzzle_cot.pathview import format_case_path
+
+        text = format_case_path(self._trace(), color=False, width=200)
+        self.assertEqual(text.count("notes: first idea"), 1)
+        self.assertIn("notes: second idea", text)
+        self.assertNotIn("unchanged", text)
+
+    def test_show_notes_marks_unchanged_turns(self) -> None:
+        from puzzle_cot.pathview import format_case_path
+
+        text = format_case_path(self._trace(), color=False, width=200, show_notes=True)
+        self.assertIn("notes (unchanged): first idea", text)
+        self.assertIn("notes: second idea", text)

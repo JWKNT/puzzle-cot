@@ -13,4 +13,4 @@ asks for the version. Future public API exports may be added here, but this file
 must stay free of evaluation side effects.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.8.0"

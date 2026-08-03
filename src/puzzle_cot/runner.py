@@ -94,6 +94,8 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
         ids.add(model["id"])
         if "samples" in model and (isinstance(model["samples"], bool) or not isinstance(model["samples"], int) or model["samples"] < 1):
             raise ValidationError(f"models[{model['id']!r}].samples must be a positive integer")
+        if "allow_notes" in model and not isinstance(model["allow_notes"], bool):
+            raise ValidationError(f"models[{model['id']!r}].allow_notes must be a boolean")
         if not isinstance(model.get("provider"), str):
             raise ValidationError(f"model {model['id']} needs provider")
     run = config.setdefault("run", {})
@@ -170,6 +172,26 @@ def validate_run_config(config: dict[str, Any]) -> dict[str, Any]:
                 raise ValidationError(
                     "run.stepwise.cost_usd_per_difficulty requires input/output pricing for every model"
                 )
+    # Working notes (default off, so frozen behaviour is bit-identical).
+    # When enabled, a model may return a short notebook of general technique
+    # that is carried verbatim into its next turn. Notes are unverified,
+    # unscored, and never valid as premises, so nothing downstream depends on
+    # them; they exist to spare a model rediscovering the same technique each
+    # turn, and to record what abstractions it forms mid-solve. The character
+    # cap keeps them from growing into a per-turn cost of their own.
+    allow_notes = stepwise.setdefault("allow_notes", False)
+    if not isinstance(allow_notes, bool):
+        raise ValidationError("run.stepwise.allow_notes must be a boolean")
+    notes_chars = stepwise.setdefault("notes_max_chars", 1200)
+    # Versioned separately from prompt_version so that enabling notes never
+    # relabels the frozen base task: a notes-off run stays LPB-Prompt/9 while
+    # notes runs are distinguishable, and the label enters the config hash so
+    # two notes revisions can never share a run directory.
+    notes_version = stepwise.setdefault("notes_prompt_version", "LPB-Notes/3")
+    if not isinstance(notes_version, str) or not notes_version:
+        raise ValidationError("run.stepwise.notes_prompt_version must be a nonempty string")
+    if isinstance(notes_chars, bool) or not isinstance(notes_chars, int) or notes_chars < 1:
+        raise ValidationError("run.stepwise.notes_max_chars must be a positive integer")
     seed = run.setdefault("seed", 0)
     if not isinstance(seed, int):
         raise ValidationError("run.seed must be an integer")
@@ -466,6 +488,14 @@ async def run_evaluation(
         wrong = 0
         neutral = 0
         discarded = 0
+        # Working notebook carried turn to turn when enabled; None keeps the
+        # notes section out of the prompt entirely so frozen runs are byte-identical.
+        # Per-model override lets one run carry a notes arm and a no-notes arm
+        # of the same underlying model, so the comparison is matched on every
+        # other axis and lands in one metrics grouping.
+        allow_notes = model_configs[case.client_id].get("allow_notes", stepwise_config["allow_notes"])
+        notes_chars = stepwise_config["notes_max_chars"] if allow_notes else None
+        notes: str | None = None
         # A model may restate a clue-cell consequence, supplied state fact, or
         # a move accepted on an earlier turn. Those proposals are useful
         # diagnostics, but they are depth 0 at the current turn: they must not
@@ -484,7 +514,7 @@ async def run_evaluation(
         ceilings = _case_ceilings(item, stepwise_config)
         record.update(
             status="ok",
-            mode_config=dict(stepwise_config, effective_ceilings=ceilings, difficulty=item.get("tags", {}).get("difficulty")),
+            mode_config=dict(stepwise_config, effective_ceilings=ceilings, effective_allow_notes=allow_notes, difficulty=item.get("tags", {}).get("difficulty")),
         )
         for turn_index in range(ceilings["turns"]):
             image_path: Path | None = None
@@ -493,14 +523,21 @@ async def run_evaluation(
                 if not image_path.exists():
                     render_state_png(working, image_path)
                 prompt = task_for_section(
-                    "B", stepwise=True, max_facts=stepwise_config["max_facts_per_turn"]
+                    "B",
+                    stepwise=True,
+                    max_facts=stepwise_config["max_facts_per_turn"],
+                    notes_chars=notes_chars,
                 )
+                if notes_chars and notes:
+                    prompt += f"\n\nYOUR NOTES (unverified, carried from your previous turn)\n{notes}"
             else:
                 prompt = build_prompt(
                     item,
                     stepwise=True,
                     state=working,
                     max_facts=stepwise_config["max_facts_per_turn"],
+                    notes_chars=notes_chars,
+                    notes=notes,
                 )
             context = {
                 "item_id": item["item_id"],
@@ -595,6 +632,14 @@ async def run_evaluation(
                     neutral += 1
                     turn_neutral.append(key)
             discarded += len(discarded_here)
+            # Notes are recorded on every turn for analysis even when the run
+            # does not feed them forward, so a notes-off arm still shows what a
+            # model would have written. Carrying forward is gated and capped.
+            turn_notes = move.get("notes")
+            if isinstance(turn_notes, str) and turn_notes.strip():
+                turn["notes"] = turn_notes[: stepwise_config["notes_max_chars"]]
+                if notes_chars:
+                    notes = turn["notes"]
             turn.update(
                 move=move,
                 accepted=turn_accepted,
